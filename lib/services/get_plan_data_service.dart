@@ -1,0 +1,65 @@
+import 'dart:convert';
+import 'dart:developer'; // 新增這一行
+import 'package:http/http.dart' as http;
+
+class GetPlanDataService {
+  static const String _getPlanDataUrl =
+      'https://ctestadm.apgame001.win/Api/page/plan/get_plan.php';
+  static const String merchant = String.fromEnvironment(
+    'MERCHANT',
+    defaultValue: 'm00001',
+  );
+  //預設
+
+  Future<List<Map<String, dynamic>>?> getPlanData(String token) async {
+    try {
+      // 準備請求資料
+      final Map<String, dynamic> requestData = {
+        'sMerchant': merchant,
+        'sToken': token,
+      };
+
+      // 記錄傳送的請求資料
+      log('Request Data: ${jsonEncode(requestData)}');
+
+      // 發送 POST 請求
+      final response = await http.post(
+        Uri.parse(_getPlanDataUrl),
+        body: requestData,
+      );
+
+      // 記錄回傳的響應資料
+      // log('Response Body: ${response.body}');
+
+      // 解析響應資料
+      Map<String, dynamic> data;
+      try {
+        data = jsonDecode(response.body);
+      } catch (e) {
+        log('JSON decode error: $e');
+        return null;
+      }
+
+      if (data['sErrCode'] == '0') {
+        // print('方案資料: ${data['aData']}');
+        // log('方案資料: ${data['aData']}');
+
+        // 將 aData 轉換為 List<Map<String, dynamic>> 以便於使用
+        List<Map<String, dynamic>> planList = List<Map<String, dynamic>>.from(
+          data['aData'],
+        );
+
+        return planList; // 登入成功，返回方案列表
+      } else {
+        print('Error: 取方案錯誤碼: ${data['sErrCode']}');
+        log('Error: 取方案錯誤碼: ${data['sErrCode']}');
+        return Future.error('${data['sErrCode']}');
+      }
+    } catch (e) {
+      // 捕獲錯誤並記錄
+      print('Error: $e');
+      log('Get plan error: $e'); // 記錄錯誤訊息
+      return null; // 發生錯誤
+    }
+  }
+}

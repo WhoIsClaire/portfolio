@@ -1,0 +1,6 @@
+flutter_launcher_icons:
+  image_path: "assets/00_APP_loading/logoA.png"
+  ios: true
+  android: true
+  remove_alpha_ios: true
+  flavor: m00001

@@ -1,0 +1,62 @@
+name: test7
+description: "A new Flutter project."
+publish_to: 'none'  # 避免誤發布到 pub.dev
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.7.0  # Dart SDK 版本限制
+
+dependencies:
+  flutter:
+    sdk: flutter  # Flutter SDK 主套件
+
+  # 以下是專案執行需要的各種依賴套件
+  cupertino_icons: ^1.0.8
+  intl: ^0.20.2
+  http: ^1.3.0
+  provider: ">=5.0.0 <7.0.0"
+  http_parser: ^4.1.2
+  flutter_pdfview: ^1.0.0
+  signature: ^5.0.0
+  url_launcher: ^6.3.1
+  call_log: ^5.0.1
+  permission_handler: ^11.0.1
+  photo_manager: ^3.6.0
+  image_picker: ^1.1.0
+  geolocator: ^13.0.0
+  camera: ^0.11.0
+  path_provider: ^2.1.3
+  video_player: ^2.9.1
+  fast_contacts: ^4.0.0
+  flutter_lints: ^5.0.0
+  flutter_native_splash: ^2.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter  # Flutter 的測試框架
+
+  flutter_launcher_icons: ^0.13.1  # 只在開發時用來生成 App icon，不能放 dependencies
+
+# flutter_launcher_icons 的設定，獨立區塊
+flutter_launcher_icons:
+  image_path: "assets/00_APP_loading/logo.png"  # 你的 icon 圖片路徑
+  ios: true        # 啟用 iOS icon 生成功能
+  android: true    # 啟用 Android icon 生成功能
+  remove_alpha_ios: true  # iOS 圖片移除透明通道，防止 App Store 上架失敗
+  app_icon_name: AppIcon  # 明確指定使用預設資料夾名稱
+
+flutter:
+  uses-material-design: true  # 啟用 Material Icons 字型
+
+  assets:  # 資源檔案路徑
+    - assets/
+    - assets/00_APP_loading/
+    - assets/00_APP_註冊登入/
+    - assets/01_APP_首頁/
+    - assets/02_APP_方案/
+    - assets/02_APP_方案/理想貸款/
+    - assets/03_APP_訂單/
+    - assets/03_APP_訂單/進行訂單/
+    - assets/04_APP_個人資料/
+    - assets/04_APP_個人資料/身份辨識/

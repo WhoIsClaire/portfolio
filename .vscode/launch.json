@@ -1,0 +1,36 @@
+{
+    // 使用 IntelliSense 以得知可用的屬性。
+    // 暫留以檢視現有屬性的描述。
+    // 如需詳細資訊，請瀏覽: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "test7",
+            "request": "launch",
+            "type": "dart"
+        },
+        {
+            "name": "test7 (profile mode)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile"
+        },
+        {
+            "name": "test7 (release mode)",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release"
+        },
+        {
+            "name": "test7 (iPhone Debug m00001)",
+            "request": "launch",
+            "type": "dart",
+            "deviceId": "00008130-0016055A24A1401C", // 你的 iPhone ID
+            "flutterMode": "debug",
+            "args": [
+                "--flavor", "m00001",
+                "--dart-define=MERCHANT=m00001"
+            ]
+        }
+    ]
+}

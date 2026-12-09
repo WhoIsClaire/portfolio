@@ -1,0 +1,6 @@
+flutter_launcher_icons:
+  image_path: "assets/00_APP_loading/logo.png"
+  ios: true
+  android: true
+  remove_alpha_ios: true
+  app_icon_name: AppIcon  # 明確指定使用預設資料夾名稱
