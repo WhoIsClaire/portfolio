@@ -488,6 +488,50 @@ Keep guest and local Demo sessions away from backend profile, authorization, dev
 
 - No commit was created.
 
+## Stage 3A — Release readiness audit
+
+## 階段 3A — 發布就緒度稽核
+
+**Date:** 2026-12-10
+
+### Objective
+
+Assess publication readiness without changing project files, dependencies, or bundled artifacts.
+
+在不修改專案檔案、依賴或既有封裝產物的前提下，評估發布就緒度。
+
+### Summary
+
+- Found that the README was still the Flutter starter template and that no CI workflow existed at the time of the audit.
+- Found 45 tests in total: 44 passed and the counter-template widget test failed because it did not match the app.
+- `flutter analyze` reported 216 diagnostics (80 warnings and 136 infos).
+- Identified seven tracked IPA artifacts totaling approximately 105 MB; their contents and suitability for public distribution were not assessed.
+- Found Android release builds use the debug signing configuration, and the iOS Podfile target (13) differs from the Xcode project target (12).
+- No files or dependencies were changed during this audit.
+
+### Files created, modified, or deleted
+
+- None during this analysis phase.
+
+### Technical decisions
+
+- Do not delete or inspect-release IPA artifacts without confirming distribution intent and contents.
+- Do not change Android release signing or iOS minimum deployment versions without confirmed release and platform-support requirements.
+- Address the stale widget test and missing CI separately in Stage 3B.
+
+### Validation
+
+- `flutter test`: 44 passed; the counter-template smoke test failed.
+- `flutter analyze`: 216 diagnostics (80 warnings and 136 infos); command exited non-zero.
+- Reviewed tracked IPA count and aggregate file size; no archive was modified or deleted.
+
+### Known issues and unfinished work
+
+- Tracked IPA artifacts still require an owner review before public distribution.
+- Android release signing still uses the debug signing configuration.
+- iOS deployment targets remain inconsistent; the required minimum platform version has not been selected.
+- No commit was created.
+
 ## Stage 3B — Portfolio test and CI readiness
 
 ## 階段 3B — 作品集測試與 CI 就緒
@@ -539,7 +583,7 @@ Replace the obsolete Flutter counter test and document a reproducible local test
 
 ### 已知問題與未完成工作
 
-- Analyzer cleanup remains separate; the CI workflow currently gates only on tests.
+- Analyzer cleanup remains separate; CI runs tests and the Android debug build but does not gate on analyzer diagnostics.
 - Android release signing still uses the debug signing configuration, and the iOS deployment targets remain inconsistent.
 - Seven old tracked IPA artifacts should be reviewed before publishing the repository.
 - Demo data remains in memory; extension pricing and submission remain read-only.
@@ -597,6 +641,58 @@ Add Traditional Chinese translations below the English descriptions in the prima
 
 - Detailed English bullet lists in `docs/DEVELOPMENT_LOG.md` retain bilingual section headings but are not individually translated line by line.
 - Future documentation entries should follow the English-first, Traditional Chinese-second format.
+
+## Stage 3D — Native build readiness
+
+## 階段 3D — 原生建置就緒
+
+**Date:** 2026-12-10
+
+### Objective
+
+Resolve the machine-specific Android JDK configuration, validate native builds, and make the Android build environment reproducible in CI without upgrading dependencies or changing platform support targets.
+
+移除機器限定的 Android JDK 設定、驗證原生建置，並在不升級依賴或變更平台支援最低版本的情況下，讓 CI 的 Android 建置環境可重現。
+
+### Summary
+
+- Removed the hard-coded Windows JDK path from `android/gradle.properties`.
+- Confirmed the project uses Android Java/Kotlin target 17 and Kotlin Gradle plugin 1.8.22; this plugin does not accept JVM target 21.
+- Updated GitHub Actions to select JDK 17 explicitly, run the full Flutter test suite, and build the `m00001` Android debug APK.
+- Documented the JDK 17 requirement and Android debug build command in the README.
+- Android debug APK build succeeded after temporarily configuring Flutter to use the installed JDK 17. The temporary Flutter setting was cleared after the build.
+- The iOS Simulator build failed because Xcode 27.2 requires iOS deployment targets of at least 15, while the project and CocoaPods targets include lower versions. No target was raised because that would change supported iOS versions.
+- No dependencies were upgraded and no IPA artifacts were deleted.
+
+### Files created and modified
+
+- Modified `.github/workflows/flutter-ci.yml`, `README.md`, `android/gradle.properties`, `docs/CHANGELOG.md`, and `docs/DEVELOPMENT_LOG.md`.
+- No files were deleted.
+
+### Technical decisions
+
+- Keep JDK selection out of the committed Gradle properties; use an explicit JDK 17 in CI and document the local Flutter JDK requirement instead of committing a machine-specific path.
+- Do not upgrade the Kotlin plugin or Android dependencies to target JVM 21.
+- Do not raise the iOS deployment target until the intended minimum supported iOS version is confirmed.
+
+### Validation
+
+- `android/gradlew -p android assembleM00001Debug` with `JAVA_HOME` set to JDK 17: passed.
+- `flutter build apk --debug --flavor m00001` with Flutter temporarily configured to use JDK 17: passed; output was `build/app/outputs/flutter-apk/app-m00001-debug.apk`.
+- `flutter build apk --debug --flavor m00001` with only `JAVA_HOME` set to JDK 17: failed because Flutter selected Android Studio's JDK 21; this confirmed that Flutter's JDK setting must be explicit on this machine.
+- `flutter build ios --simulator --no-codesign`: failed on Xcode deployment-target validation (minimum supported by installed Xcode is 15.0).
+- `flutter test`: all 45 tests passed.
+- `flutter analyze`: 216 diagnostics (80 warnings and 136 infos, no errors); command exited non-zero.
+- `git diff --check`: passed after the final documentation and CI updates.
+- GitHub Actions was not executed remotely.
+
+### Known issues and unfinished work
+
+- Local Android builds require Flutter to be configured to use JDK 17 when Android Studio supplies JDK 21.
+- The iOS simulator build remains blocked until the project selects and applies a supported minimum iOS deployment target, including plugin targets.
+- Android release signing remains configured to use the debug signing configuration.
+- Seven tracked IPA artifacts remain for owner review before public distribution.
+- No commit was created.
 
 ### Git commit
 

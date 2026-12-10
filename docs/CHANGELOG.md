@@ -26,7 +26,8 @@ This changelog records notable project changes. Entries are grouped under the un
 - Added a local-only signature demonstration for approved demo loan orders. The signature pad only checks for drawn input; it does not save or upload signature data, create a contract PDF, or call backend services.
 - Added local-only demo repayment receipt submission. It records the existing pending-confirmation status with a demo placeholder and does not upload a file, process payment, or enable extensions.
 - Added an explicit Demo-session marker and isolated guest/demo HomePage and PersonalPage flows from backend profile, authorization, media collection, and upload calls. Demo logout now clears the local session.
-- Replaced the stale counter-template test with an app-startup smoke test and added a Flutter 3.29.2 GitHub Actions test workflow.
+- Replaced the stale counter-template test with an app-startup smoke test and added a Flutter 3.29.2 GitHub Actions workflow for tests and Android debug builds using JDK 17.
+- Removed the machine-specific Windows JDK path from Android Gradle properties and documented the JDK 17 requirement for Android builds.
 - Replaced the starter README with portfolio demo setup instructions, local credentials, and demo limitations.
 
 繁體中文：
@@ -43,6 +44,7 @@ This changelog records notable project changes. Entries are grouped under the un
 - 新增僅限本機的示範還款收據提交；它會以示範預留值記錄既有待確認狀態，不會上傳檔案、處理付款或啟用展期。
 - 新增明確的示範工作階段標記，並隔離訪客／示範 `HomePage` 與 `PersonalPage` 流程，使其不呼叫後端個人資料、授權、媒體收集與上傳服務；示範登出現在會清除本機工作階段。
 - 將過時的計數器樣板測試替換為應用程式啟動 smoke test，並新增使用 Flutter 3.29.2 的 GitHub Actions 測試工作流程。
+- 將 GitHub Actions 工作流程改為使用 JDK 17，除完整測試外也建置 Android debug APK；並從 Android Gradle properties 移除機器限定的 Windows JDK 路徑。
 - 將 starter README 替換為作品集示範的設定說明、本機帳密與示範限制。
 
 ### Notes
@@ -54,7 +56,8 @@ This changelog records notable project changes. Entries are grouped under the un
 - The signature demonstration updates only the in-memory contract status; it has no legal effect and does not retain signature strokes.
 - The Stage 2D-1 focused Order page and Repository suites passed 29 tests. `flutter analyze` reported 217 project issues; existing unused-import diagnostics remain in legacy Order page/card files.
 - The Demo-session isolation suite and related Plan, Order, provider, and repository suites passed 44 tests together. `flutter analyze` reported 216 project issues and exited non-zero; diagnostics remain in legacy HomePage and PersonalPage code.
-- The complete `flutter test` suite now passes 45 tests. `flutter analyze` still reports 216 diagnostics (80 warnings and 136 infos), so the initial CI workflow gates on tests only.
+- The complete `flutter test` suite now passes 45 tests. `flutter analyze` still reports 216 diagnostics (80 warnings and 136 infos); analyzer diagnostics are not part of the CI gate.
+- Local Android debug APK builds succeed with Flutter configured to use JDK 17. iOS Simulator builds remain blocked because the installed Xcode 27.2 requires deployment targets of at least iOS 15 while project and plugin targets are lower; no deployment target was changed without a confirmed support policy.
 - A demo repayment receipt remains pending confirmation and does not mean payment or repayment completion. The state and placeholder are in memory only.
 - The Stage 2C-2 focused Order, Plan, provider, and repository suites passed 36 tests; `flutter analyze` reported 233 project issues with no diagnostics in the modified Dart files.
 - If an order is created while the provider is being disposed, it remains pending without a review timer.
@@ -68,7 +71,8 @@ This changelog records notable project changes. Entries are grouped under the un
 - 簽名示範只更新記憶體內的合約狀態；它不具有法律效力，也不保留簽名筆畫。
 - 階段 2D-1 的訂單頁面與 repository 重點套件通過 29 項測試。`flutter analyze` 回報 217 項專案問題；既有未使用匯入診斷仍存在於舊版訂單頁面／卡片檔案。
 - 示範工作階段隔離套件及相關方案、訂單、provider 與 repository 套件合計通過 44 項測試。`flutter analyze` 回報 216 項專案問題並以非零狀態結束；診斷仍存在於舊版 `HomePage` 與 `PersonalPage` 程式碼。
-- 完整的 `flutter test` 套件現在通過 45 項測試。`flutter analyze` 仍回報 216 項診斷（80 項警告、136 項提示），因此初始 CI 工作流程只把測試設為門檻。
+- 完整的 `flutter test` 套件現在通過 45 項測試。`flutter analyze` 仍回報 216 項診斷（80 項警告、136 項提示）；CI 尚未將 analyzer 診斷列為門檻。
+- 本機將 Flutter 指向 JDK 17 後可成功建置 Android debug APK。iOS Simulator 建置仍受阻：目前 Xcode 27.2 要求最低 iOS 15，但專案與外掛的 deployment target 較低；在支援政策未確認前未調整最低版本。
 - 示範還款收據只會維持待確認，不代表付款或還款完成；狀態與預留值只保存在記憶體中。
 - 階段 2C-2 的訂單、方案、provider 與 repository 重點套件通過 36 項測試；`flutter analyze` 回報 233 項專案問題，但修改過的 Dart 檔案沒有診斷。
 - 若訂單在 provider 正被釋放時建立，訂單會維持待審且不會有審核計時器。
