@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:test7/constants/error_codes.dart';
-import 'package:test7/providers/auth_provider.dart';
-import 'package:test7/providers/authorization_api.dart';
-import 'package:test7/routes/order_page.dart';
-import 'package:test7/routes/plan_page.dart';
-import 'package:test7/services/ins_order_withdraw_service.dart';
+import 'package:test7/providers/demo_loan_review_provider.dart';
 import 'package:test7/widgets/button_style01.dart';
 import 'package:test7/widgets/cupertino_slider.dart';
 
@@ -39,35 +34,14 @@ class FlexiblePlanDialog extends StatefulWidget {
 }
 
 class _FlexiblePlanDialogState extends State<FlexiblePlanDialog> {
-  String? _token;
-  String? _account;
-  late AuthorizationService authService; // 使用 late 關鍵字來延遲初始化
+  bool _isSubmitting = false;
   late int _loanAmount; // 預設貸款金額
   final TextEditingController _controller = TextEditingController();
+
   @override
   void initState() {
     super.initState();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      _token = authProvider.token; // 獲取 token
-      _account = authProvider.account; // 獲取帳號
-
-      print('Token: $_token'); // 驗證 token 是否成功存取
-      print('Account: $_account'); // 驗證帳號是否成功存取
-
-      // 確保在 token 和 account 都不為 null 時初始化 authService
-      if (_token != null && _account != null) {
-        authService = AuthorizationService(
-          // merchant: merchant,
-          account: _account!,
-          token: _token!,
-        );
-      } else {
-        // 處理錯誤或提供預設行為
-        print("未取得授權，請重新登入");
-      }
-    });
     _loanAmount =
         widget.value > widget.nAmountMaxLimit
             ? widget.nAmountMaxLimit.toInt()
@@ -76,6 +50,38 @@ class _FlexiblePlanDialogState extends State<FlexiblePlanDialog> {
     // _controller.text = NumberFormat(
     //   '#,###',
     // ).format(_loanAmount.toInt()); // 初始化輸入框數值
+  }
+
+  Future<void> _submitApplication() async {
+    if (_isSubmitting) return;
+
+    setState(() {
+      _isSubmitting = true;
+    });
+    try {
+      await context.read<DemoLoanReviewProvider>().createLoanOrder(
+        planId: widget.planId,
+        amount: _loanAmount,
+      );
+
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop(true);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('示範申請已建立；不代表實際核准或撥款。')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('無法建立示範申請：$error')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
   }
 
   // 更新貸款金額漢文本框的顯示
@@ -133,41 +139,6 @@ class _FlexiblePlanDialogState extends State<FlexiblePlanDialog> {
           );
         });
       }
-    }
-  }
-
-  void _insOrderWithdraw() async {
-    if (_token == null) return;
-    try {
-      final insOrderWithdrawService = InsOrderWithdrawService();
-      final success = await insOrderWithdrawService.insOrderWithdraw(
-        _token!,
-        widget.planId,
-        _loanAmount.toString(),
-      );
-
-      if (success) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('建立訂單成功')));
-      } else {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('建立訂單錯誤')));
-      }
-    } catch (e) {
-      String errorMsg = '建立訂單錯誤';
-      // 直接將 e 轉成 int
-      int? code = int.tryParse(e.toString());
-      if (code != null) {
-        errorMsg = ErrorCodes.getMessage(code);
-      } else {
-        errorMsg = e.toString();
-      }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(' $errorMsg')));
-      print('建立訂單錯誤: $errorMsg');
     }
   }
 
@@ -304,8 +275,13 @@ class _FlexiblePlanDialogState extends State<FlexiblePlanDialog> {
                         ),
                       ),
                       SizedBox(height: screenWidth * 0.05),
+                      const Text(
+                        '本機示範流程，不會送出真實申請或進行撥款。',
+                        textAlign: TextAlign.center,
+                      ),
+                      SizedBox(height: screenWidth * 0.03),
                       ButtonStyle01(
-                        title: '提交',
+                        title: _isSubmitting ? '處理中...' : '提交',
                         onPressed: () {
                           // 檢查貸款金額是否在有效範圍內
                           if (_loanAmount < widget.nAmountMin ||
@@ -314,14 +290,7 @@ class _FlexiblePlanDialogState extends State<FlexiblePlanDialog> {
                               const SnackBar(content: Text('請輸入有效的貸款金額')),
                             );
                           } else {
-                            // 建立訂單api
-                            _insOrderWithdraw();
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => OrderPage(),
-                              ),
-                            );
+                            _submitApplication();
                           }
                         },
                       ),

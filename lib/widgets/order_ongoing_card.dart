@@ -14,11 +14,17 @@ import 'package:test7/widgets/signature_dialog.dart';
 class OrderOngoingCard extends StatelessWidget {
   final Map<String, dynamic> order; // 單一訂單的資料
   final double screenWidth; // 單一訂單的資料
+  final bool isDemoReadOnly;
+  final Future<void> Function()? onDemoRepaymentSubmitted;
+
   const OrderOngoingCard({
     super.key,
     required this.order,
     required this.screenWidth,
+    this.isDemoReadOnly = false,
+    this.onDemoRepaymentSubmitted,
   });
+
   @override
   Widget build(BuildContext context) {
     // 利用 MediaQuery 取得螢幕寬度
@@ -32,9 +38,13 @@ class OrderOngoingCard extends StatelessWidget {
       orderLimitTime.day,
     );
     // 減一天
-    DateTime realOrderLimitDate = orderLimitDate.subtract(const Duration(days: 1));
+    DateTime realOrderLimitDate = orderLimitDate.subtract(
+      const Duration(days: 1),
+    );
 
-    String formatOrderLimit = DateFormat('yyyy-MM-dd').format(realOrderLimitDate);
+    String formatOrderLimit = DateFormat(
+      'yyyy-MM-dd',
+    ).format(realOrderLimitDate);
 
     // 取得目前日期（僅比較年月日，不包含時間）
     DateTime nowDate = DateTime(
@@ -42,6 +52,10 @@ class OrderOngoingCard extends StatelessWidget {
       DateTime.now().month,
       DateTime.now().day,
     );
+    final canSubmitDemoReceipt =
+        order['nChkStatus'] != '2' &&
+        order['nChkStatus'] != '11' &&
+        !_hasPendingExtension(order['aDetail']);
 
     // 計算逾期天數，如果已逾期則差值大於0
     int overdueDays = nowDate.difference(realOrderLimitDate).inDays;
@@ -78,115 +92,152 @@ class OrderOngoingCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 基本訂單資訊
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start, // 靠左對齊
-                children: [
-                  Text(
-                    order['sPlanName'], // 訂單方案名稱
-                    style: TextStyle(
-                      fontSize: screenWidth * 0.04,
-                      fontWeight: FontWeight.bold,
+              Expanded(
+                flex: 5,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start, // 靠左對齊
+                  children: [
+                    Text(
+                      order['sPlanName'], // 訂單方案名稱
+                      style: TextStyle(
+                        fontSize: screenWidth * 0.04,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: screenWidth * 0.01),
-                  Text(
-                    '待償還金額: NTD${order['nRemainRepayMoney']}',
-                    style: TextStyle(fontSize: screenWidth * 0.03),
-                  ),
-                  Text(
-                    '到期時間: $formatOrderLimit 23:30',
-                    style: TextStyle(fontSize: screenWidth * 0.03),
-                  ),
-                  // SizedBox(height: screenWidth * 0.03),
-                ],
+                    SizedBox(height: screenWidth * 0.01),
+                    Text(
+                      isDemoReadOnly
+                          ? '示範金額: NTD${order['nRemainRepayMoney']}'
+                          : '待償還金額: NTD${order['nRemainRepayMoney']}',
+                      style: TextStyle(fontSize: screenWidth * 0.03),
+                    ),
+                    Text(
+                      isDemoReadOnly
+                          ? '示範日期: $formatOrderLimit 23:30'
+                          : '到期時間: $formatOrderLimit 23:30',
+                      style: TextStyle(fontSize: screenWidth * 0.03),
+                    ),
+                    // SizedBox(height: screenWidth * 0.03),
+                  ],
+                ),
               ),
               SizedBox(height: screenWidth * 0.05),
               // 狀態顯示與訂單詳情
-              Column(
-                // crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end, // 均分 Row 中的所有空間
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      // 根據日期狀態來顯示不同顏色與文字
-                      if (realOrderLimitDate.isAfter(nowDate)) ...[
-                        Icon(
-                          Icons.circle,
-                          size: screenWidth * 0.03,
-                          color: Colors.blue,
-                        ),
-                        SizedBox(width: screenWidth * 0.01),
-                        Text(
-                          '撥款完成',
-                          style: TextStyle(
-                            fontSize: screenWidth * 0.03,
+              Expanded(
+                flex: 4,
+                child: Column(
+                  // crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      children: [
+                        // 根據日期狀態來顯示不同顏色與文字
+                        if (isDemoReadOnly) ...[
+                          Icon(
+                            Icons.circle,
+                            size: screenWidth * 0.03,
+                            color: Colors.blueGrey,
+                          ),
+                          SizedBox(width: screenWidth * 0.01),
+                          Flexible(
+                            child: Text(
+                              '示範資料（非實際撥款）',
+                              style: TextStyle(
+                                fontSize: screenWidth * 0.03,
+                                color: Colors.blueGrey,
+                              ),
+                            ),
+                          ),
+                        ] else if (realOrderLimitDate.isAfter(nowDate)) ...[
+                          Icon(
+                            Icons.circle,
+                            size: screenWidth * 0.03,
                             color: Colors.blue,
                           ),
-                        ),
-                      ] else if (realOrderLimitDate.isBefore(nowDate)) ...[
-                        Icon(
-                          Icons.circle,
-                          size: screenWidth * 0.03,
-                          color: Colors.red,
-                        ),
-                        SizedBox(width: screenWidth * 0.01),
-                        Text(
-                          '逾期$overdueDays天',
-                          style: TextStyle(
-                            fontSize: screenWidth * 0.03,
+                          SizedBox(width: screenWidth * 0.01),
+                          Text(
+                            '撥款完成',
+                            style: TextStyle(
+                              fontSize: screenWidth * 0.03,
+                              color: Colors.blue,
+                            ),
+                          ),
+                        ] else if (realOrderLimitDate.isBefore(nowDate)) ...[
+                          Icon(
+                            Icons.circle,
+                            size: screenWidth * 0.03,
                             color: Colors.red,
                           ),
-                        ),
-                      ] else if (realOrderLimitDate == nowDate) ...[
-                        Icon(
-                          Icons.circle,
-                          size: screenWidth * 0.03,
-                          color: Colors.orange,
-                        ),
-                        SizedBox(width: screenWidth * 0.01),
-                        Text(
-                          '到期',
-                          style: TextStyle(
-                            fontSize: screenWidth * 0.03,
+                          SizedBox(width: screenWidth * 0.01),
+                          Text(
+                            '逾期$overdueDays天',
+                            style: TextStyle(
+                              fontSize: screenWidth * 0.03,
+                              color: Colors.red,
+                            ),
+                          ),
+                        ] else if (realOrderLimitDate == nowDate) ...[
+                          Icon(
+                            Icons.circle,
+                            size: screenWidth * 0.03,
                             color: Colors.orange,
                           ),
-                        ),
+                          SizedBox(width: screenWidth * 0.01),
+                          Text(
+                            '到期',
+                            style: TextStyle(
+                              fontSize: screenWidth * 0.03,
+                              color: Colors.orange,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (BuildContext context) {
-                          // 顯示已上傳的明細
-                          return OrderDetailDialog(
-                            realName: order['sRealName'],
-                            withdrawOrder: order['sWithdrawOrder'],
-                            merchantBank: order['sMerchantBank'],
-                            orderLimitTime: formatOrderLimit,
-                            orderDelay: order['aDetail'],
-                          );
-                        },
-                      );
-                    },
-                    child: Text(
-                      '訂單詳情',
-                      style: TextStyle(
-                        fontSize: screenWidth * 0.03,
-                        color: Colors.grey,
-                        decoration: TextDecoration.underline,
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (BuildContext context) {
+                            // 顯示已上傳的明細
+                            return OrderDetailDialog(
+                              realName: order['sRealName'],
+                              withdrawOrder: order['sWithdrawOrder'],
+                              merchantBank: order['sMerchantBank'],
+                              orderLimitTime: formatOrderLimit,
+                              orderDelay: order['aDetail'],
+                            );
+                          },
+                        );
+                      },
+                      child: Text(
+                        '訂單詳情',
+                        style: TextStyle(
+                          fontSize: screenWidth * 0.03,
+                          color: Colors.grey,
+                          decoration: TextDecoration.underline,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
           SizedBox(height: screenWidth * 0.01),
+          if (isDemoReadOnly)
+            Padding(
+              padding: EdgeInsets.only(bottom: screenWidth * 0.02),
+              child: Text(
+                '本機示範：不會進行真實付款或展延；僅可模擬待確認狀態。',
+                style: TextStyle(
+                  fontSize: screenWidth * 0.03,
+                  color: Colors.grey,
+                ),
+              ),
+            ),
           // 第二列：結清與展延按鈕
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly, // 均分 Row 中的所有空間
@@ -197,15 +248,20 @@ class OrderOngoingCard extends StatelessWidget {
               if (order['nChkStatus'] == '11') ...[
                 SizedBox(height: screenWidth * 0.02),
                 ElevatedButton(
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (BuildContext context) {
-                        // 顯示已上傳的明細
-                        return PaidSettleDetailDialog(image: order['sImg']);
-                      },
-                    );
-                  },
+                  onPressed:
+                      isDemoReadOnly
+                          ? null
+                          : () {
+                            showDialog(
+                              context: context,
+                              builder: (BuildContext context) {
+                                // 顯示已上傳的明細
+                                return PaidSettleDetailDialog(
+                                  image: order['sImg'],
+                                );
+                              },
+                            );
+                          },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
                     elevation: 1,
@@ -217,26 +273,34 @@ class OrderOngoingCard extends StatelessWidget {
                     textStyle: TextStyle(fontSize: screenWidth * 0.03),
                   ),
                   child: const Text(
-                    '結清(待確認)',
+                    '示範憑證待確認',
                     style: TextStyle(color: Colors.white),
                   ),
                 ),
               ] else ...[
                 SizedBox(height: screenWidth * 0.02),
                 ElevatedButton(
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (BuildContext context) {
-                        return PaidSettleDialog(
-                          withdrawOrder: order['sWithdrawOrder'],
-                          merchantBank: order['sMerchantBank'],
-                          orderLimitTime: formatOrderLimit,
-                          remainRepayMoney: order['nRemainRepayMoney'],
-                        );
-                      },
-                    );
-                  },
+                  onPressed:
+                      isDemoReadOnly
+                          ? canSubmitDemoReceipt
+                              ? () => _showDemoReceiptDialog(
+                                context,
+                                formatOrderLimit,
+                              )
+                              : null
+                          : () {
+                            showDialog(
+                              context: context,
+                              builder: (BuildContext context) {
+                                return PaidSettleDialog(
+                                  withdrawOrder: order['sWithdrawOrder'],
+                                  merchantBank: order['sMerchantBank'],
+                                  orderLimitTime: formatOrderLimit,
+                                  remainRepayMoney: order['nRemainRepayMoney'],
+                                );
+                              },
+                            );
+                          },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
                     elevation: 1,
@@ -247,9 +311,13 @@ class OrderOngoingCard extends StatelessWidget {
                     ),
                     textStyle: TextStyle(fontSize: screenWidth * 0.03),
                   ),
-                  child: const Text(
-                    '結清',
-                    style: TextStyle(color: Colors.white),
+                  child: Text(
+                    isDemoReadOnly
+                        ? canSubmitDemoReceipt
+                            ? '模擬提交憑證'
+                            : '示範操作待確認'
+                        : '結清',
+                    style: const TextStyle(color: Colors.white),
                   ),
                 ),
               ],
@@ -258,21 +326,24 @@ class OrderOngoingCard extends StatelessWidget {
               if (order['nChkStatus'] == '2') ...[
                 SizedBox(height: screenWidth * 0.02),
                 ElevatedButton(
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (BuildContext context) {
-                        return ExtendPaymentDetailDialog(
-                          withdrawOrder: order['sWithdrawOrder'],
-                          orderLimitTime: formatOrderLimit,
-                          remainRepayMoney: order['nRemainRepayMoney'],
-                          // delayDay: '',
-                          orderDelay: order['aDetail'],
-                          // image: order['sImg'],
-                        );
-                      },
-                    );
-                  },
+                  onPressed:
+                      isDemoReadOnly
+                          ? null
+                          : () {
+                            showDialog(
+                              context: context,
+                              builder: (BuildContext context) {
+                                return ExtendPaymentDetailDialog(
+                                  withdrawOrder: order['sWithdrawOrder'],
+                                  orderLimitTime: formatOrderLimit,
+                                  remainRepayMoney: order['nRemainRepayMoney'],
+                                  // delayDay: '',
+                                  orderDelay: order['aDetail'],
+                                  // image: order['sImg'],
+                                );
+                              },
+                            );
+                          },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
                     elevation: 1,
@@ -311,20 +382,23 @@ class OrderOngoingCard extends StatelessWidget {
                   realOrderLimitDate.isAtSameMomentAs(nowDate)) ...[
                 SizedBox(height: screenWidth * 0.02),
                 ElevatedButton(
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (BuildContext context) {
-                        return ExtendDialog(
-                          //展延取金額及等待API
-                          withdrawOrder: order['sWithdrawOrder'],
-                          merchantBank: order['sMerchantBank'],
-                          orderLimitTime: order['sOrderLimitTime'],
-                          remainRepayMoney: order['nRemainRepayMoney'],
-                        );
-                      },
-                    );
-                  },
+                  onPressed:
+                      isDemoReadOnly
+                          ? null
+                          : () {
+                            showDialog(
+                              context: context,
+                              builder: (BuildContext context) {
+                                return ExtendDialog(
+                                  //展延取金額及等待API
+                                  withdrawOrder: order['sWithdrawOrder'],
+                                  merchantBank: order['sMerchantBank'],
+                                  orderLimitTime: order['sOrderLimitTime'],
+                                  remainRepayMoney: order['nRemainRepayMoney'],
+                                );
+                              },
+                            );
+                          },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
                     elevation: 1,
@@ -367,5 +441,34 @@ class OrderOngoingCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  bool _hasPendingExtension(dynamic orderDetails) {
+    if (orderDetails is! Map) return false;
+
+    return orderDetails.values.any(
+      (extension) =>
+          extension is Map && extension['nDelayStatus'].toString() == '0',
+    );
+  }
+
+  Future<void> _showDemoReceiptDialog(
+    BuildContext context,
+    String orderLimitDate,
+  ) async {
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => PaidSettleDialog(
+            withdrawOrder: order['sWithdrawOrder'],
+            merchantBank: order['sMerchantBank'],
+            orderLimitTime: orderLimitDate,
+            remainRepayMoney: order['nRemainRepayMoney'],
+          ),
+    );
+
+    if (submitted == true) {
+      await onDemoRepaymentSubmitted?.call();
+    }
   }
 }

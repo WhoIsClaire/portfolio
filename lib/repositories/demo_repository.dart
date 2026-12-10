@@ -297,6 +297,12 @@ class DemoRepository {
     if (order.checkStatusCode == '11') {
       throw StateError('A repayment receipt is already pending confirmation.');
     }
+    if (order.checkStatusCode == '2' ||
+        order.extensions.any((extension) => extension.statusCode == '0')) {
+      throw StateError(
+        'A repayment extension is already pending confirmation.',
+      );
+    }
 
     final updatedOrder = order.copyWith(
       checkStatusCode: '11',

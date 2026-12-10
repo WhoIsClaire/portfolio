@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:test7/constants/error_codes.dart';
+import 'package:test7/models/demo_models.dart';
 import 'package:test7/providers/auth_provider.dart';
-import 'package:test7/providers/authorization_api.dart';
-import 'package:test7/routes/login_page.dart';
+import 'package:test7/providers/demo_loan_review_provider.dart';
+import 'package:test7/repositories/demo_repository.dart';
 import 'package:test7/routes/plan_page.dart';
-import 'package:test7/services/get_order_deposit_service.dart';
-import 'package:test7/services/get_order_withdraw_service.dart';
 import 'package:test7/widgets/qr_header_widget.dart';
 import 'package:test7/widgets/button_style02.dart';
 import 'package:test7/widgets/custom_floating_action_button.dart';
@@ -25,97 +23,108 @@ class OrderPage extends StatefulWidget {
 
 class _OrderPageState extends State<OrderPage> {
   int _selectedIndex = 0;
-  String? _token;
-  String? _account;
-  String? _qrName;
-  String? _qrLink;
-  String? _serviceLink;
-  String? _qrImg;
   List<Map<String, dynamic>>? _orderProgressData;
   List<Map<String, dynamic>>? _orderOngoingData;
-  late AuthorizationService authService;
+  bool _isLoading = true;
+  Object? _loadError;
+  int _loadGeneration = 0;
+  late final DemoLoanReviewProvider _reviewProvider;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      _token = authProvider.token;
-      _account = authProvider.account;
-      // print('Token: $_token');
-      // print('Account: $_account');
-      if (_token != null && _account != null) {
-        authService = AuthorizationService(account: _account!, token: _token!);
-        _getOrderWithdraw();
-        // _getOrderDeposit();
-      } else {
-        print("連線異常，請重新登入");
-      }
+    _reviewProvider = context.read<DemoLoanReviewProvider>();
+    _reviewProvider.addListener(_handleLoanOrdersChanged);
+    _loadOrderData();
+  }
+
+  @override
+  void dispose() {
+    _reviewProvider.removeListener(_handleLoanOrdersChanged);
+    super.dispose();
+  }
+
+  void _handleLoanOrdersChanged() {
+    if (_selectedIndex == 0) _loadOrderData();
+  }
+
+  Future<void> _loadOrderData() async {
+    final generation = ++_loadGeneration;
+    final selectedIndex = _selectedIndex;
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
     });
-  }
 
-  // 獲取借款訂單
-  Future<void> _getOrderWithdraw() async {
     try {
-      final getOrderWithdrawService = GetOrderWithdrawService();
-      final orderProgressData = await getOrderWithdrawService.getOrderWithdraw(
-        _token!,
-      );
-      if (orderProgressData != null) {
+      final repository = context.read<DemoRepository>();
+      if (selectedIndex == 0) {
+        final orders = await repository.loadLoanOrders();
+        if (!mounted || generation != _loadGeneration) return;
         setState(() {
-          _orderProgressData = List<Map<String, dynamic>>.from(
-            orderProgressData,
-          );
+          _orderProgressData = _mapLoanOrders(orders);
         });
       } else {
-        print('orderProgressData == null');
+        final orders = await repository.loadRepaymentOrders();
+        if (!mounted || generation != _loadGeneration) return;
+        setState(() {
+          _orderOngoingData = _mapRepaymentOrders(orders);
+        });
       }
-    } catch (e) {
-      String errorMsg = '獲取借款訂單失敗';
-      // 直接將 e 轉成 int
-      int? code = int.tryParse(e.toString());
-      if (code != null) {
-        errorMsg = ErrorCodes.getMessage(code);
-      } else {
-        errorMsg = e.toString();
+    } catch (error) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _loadError = error;
+      });
+    } finally {
+      if (mounted && generation == _loadGeneration) {
+        setState(() {
+          _isLoading = false;
+        });
       }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(' $errorMsg')));
-      print('獲取借款訂單失敗: $errorMsg');
     }
   }
 
-  // 獲取還款訂單
-  Future<void> _getOrderDeposit() async {
-    try {
-      final getOrderDepositService = GetOrderDepositService();
-      final orderOngoingData = await getOrderDepositService.getOrderDeposit(
-        _token!,
-      );
-      if (orderOngoingData != null) {
-        setState(() {
-          _orderOngoingData = List<Map<String, dynamic>>.from(orderOngoingData);
-        });
-      } else {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('獲取還款訂單失敗')));
-      }
-    } catch (e) {
-      String errorMsg = '獲取還款訂單失敗';
-      // 直接將 e 轉成 int
-      int? code = int.tryParse(e.toString());
-      if (code != null) {
-        errorMsg = ErrorCodes.getMessage(code);
-      } else {
-        errorMsg = e.toString();
-      }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(' $errorMsg')));
-      print('獲取還款訂單失敗: $errorMsg');
-    }
-  }
+  List<Map<String, dynamic>> _mapLoanOrders(List<LoanOrder> orders) => orders
+      .map(
+        (order) => {
+          'sPlanName': order.planName,
+          'nOrderMoney': order.orderMoney.toString(),
+          'sCreateTime': order.createdAt.toIso8601String(),
+          'nChkStatus': order.checkStatusCode,
+          'nContractStatus': order.contractStatusCode,
+          'sWithdrawOrder': order.withdrawOrder,
+        },
+      )
+      .toList(growable: false);
+
+  List<Map<String, dynamic>> _mapRepaymentOrders(List<RepaymentOrder> orders) =>
+      orders
+          .map(
+            (order) => {
+              'sPlanName': order.planName,
+              'nRemainRepayMoney': order.remainRepayMoney.toString(),
+              'sOrderLimitTime': order.orderLimitTime.toIso8601String(),
+              'nChkStatus': order.checkStatusCode,
+              'sRealName': order.realName,
+              'sWithdrawOrder': order.withdrawOrder,
+              'sMerchantBank': order.merchantBank,
+              'sImg': order.receiptPath ?? '',
+              'aDetail': {
+                for (final extension in order.extensions)
+                  extension.id: {
+                    'nId': extension.id,
+                    'nDelayStatus': extension.statusCode,
+                    'nDelayMoney': extension.delayMoney,
+                    'nDelayCount': extension.delayCount,
+                    'sOldLimitTime': extension.oldLimitTime.toIso8601String(),
+                    'sOrderLimitTime':
+                        extension.orderLimitTime.toIso8601String(),
+                  },
+              },
+            },
+          )
+          .toList(growable: false);
 
   @override
   Widget build(BuildContext context) {
@@ -123,14 +132,6 @@ class _OrderPageState extends State<OrderPage> {
     double screenHeight = MediaQuery.of(context).size.height;
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
-        _token = authProvider.token;
-        _account = authProvider.account;
-        _qrName = authProvider.qrName;
-        _qrLink = authProvider.qrLink; // 獲取最新的 QR 連結
-        _serviceLink = authProvider.serviceLink;
-        _qrImg = authProvider.qrImg;
-        // 這裡可以根據需要再呼叫 _getPlanData() 或 setState
-
         return Scaffold(
           resizeToAvoidBottomInset: true,
           body: Stack(
@@ -151,8 +152,8 @@ class _OrderPageState extends State<OrderPage> {
                       // _buildHeader(screenWidth),
                       QrHeaderWidget(
                         screenWidth: screenWidth,
-                        qrName: _qrName,
-                        qrImg: _qrImg,
+                        qrName: authProvider.qrName,
+                        qrImg: authProvider.qrImg,
                       ),
                       Container(
                         decoration: BoxDecoration(
@@ -177,16 +178,10 @@ class _OrderPageState extends State<OrderPage> {
                             ),
                             SizedBox(
                               height: screenHeight * 0.75,
-                              child:
-                                  _selectedIndex == 0
-                                      ? _orderProgressList(
-                                        _orderProgressData,
-                                        screenWidth,
-                                      )
-                                      : _orderOngoingList(
-                                        _orderOngoingData,
-                                        screenWidth,
-                                      ),
+                              child: _buildOrderList(
+                                screenWidth,
+                                authProvider.serviceLink,
+                              ),
                             ),
                           ],
                         ),
@@ -198,7 +193,7 @@ class _OrderPageState extends State<OrderPage> {
             ],
           ),
           floatingActionButton: CustomFloatingActionButton(
-            qrLink: _qrLink,
+            qrLink: authProvider.qrLink,
           ), // 使用自定義的浮動按鈕
 
           bottomNavigationBar: CustomBottomNavigationBar(currentIndex: 2),
@@ -211,28 +206,42 @@ class _OrderPageState extends State<OrderPage> {
     return OrderToggleButtonsWidget(
       selectedIndex: _selectedIndex,
       onPressed: (int index) {
+        if (index == _selectedIndex) return;
         setState(() {
           _selectedIndex = index;
-          if (index == 0) {
-            _getOrderWithdraw();
-          } else {
-            _getOrderDeposit();
-          }
         });
+        _loadOrderData();
       },
     );
   }
 
-  Widget _orderProgressList(
-    List<Map<String, dynamic>>? withdrawOrders,
-    double screenWidth,
-  ) {
-    // 如果 withdrawOrders 為 null，顯示加載指示器
-    if (withdrawOrders == null) {
+  Widget _buildOrderList(double screenWidth, String? serviceLink) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_loadError != null) {
       return Center(
-        child: CircularProgressIndicator(), // 顯示加載指示器
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('無法載入本機示範訂單'),
+            TextButton(onPressed: _loadOrderData, child: const Text('重試')),
+          ],
+        ),
       );
     }
+
+    return _selectedIndex == 0
+        ? _orderProgressList(_orderProgressData ?? [], screenWidth, serviceLink)
+        : _orderOngoingList(_orderOngoingData ?? [], screenWidth, serviceLink);
+  }
+
+  Widget _orderProgressList(
+    List<Map<String, dynamic>> withdrawOrders,
+    double screenWidth,
+    String? serviceLink,
+  ) {
     // 如果 withdrawOrders 為空，設定延遲後顯示 "沒有進度訂單"
     if (withdrawOrders.isEmpty) {
       return FutureBuilder(
@@ -251,14 +260,17 @@ class _OrderPageState extends State<OrderPage> {
       child: Column(
         children: [
           ...withdrawOrders.map(
-            (order) =>
-                OrderProgressCard(order: order, screenWidth: screenWidth),
+            (order) => OrderProgressCard(
+              order: order,
+              screenWidth: screenWidth,
+              isDemoReadOnly: true,
+            ),
           ),
           ButtonStyle02(
             title: '免費諮詢',
             onPressed: () {
-              _serviceLink != null && _serviceLink!.isNotEmpty
-                  ? launchUrl(Uri.parse(_serviceLink!))
+              serviceLink != null && serviceLink.isNotEmpty
+                  ? launchUrl(Uri.parse(serviceLink))
                   : ScaffoldMessenger.of(
                     context,
                   ).showSnackBar(const SnackBar(content: Text('服務連結無效或未設定')));
@@ -271,15 +283,10 @@ class _OrderPageState extends State<OrderPage> {
   }
 
   Widget _orderOngoingList(
-    List<Map<String, dynamic>>? depositOrders,
+    List<Map<String, dynamic>> depositOrders,
     double screenWidth,
+    String? serviceLink,
   ) {
-    // 如果 depositOrders 為 null，顯示加載指示器
-    if (depositOrders == null) {
-      return Center(
-        child: CircularProgressIndicator(), // 顯示加載指示器
-      );
-    }
     // 如果 depositOrders 為空，設定延遲後顯示 "暫無資料"
     if (depositOrders.isEmpty) {
       return FutureBuilder(
@@ -302,16 +309,18 @@ class _OrderPageState extends State<OrderPage> {
             screenWidth,
           ), // 將這個方法的返回值放在 children 中
           ...depositOrders.map(
-            (depositOrders) => OrderOngoingCard(
-              order: depositOrders,
+            (order) => OrderOngoingCard(
+              order: order,
               screenWidth: screenWidth,
+              isDemoReadOnly: true,
+              onDemoRepaymentSubmitted: _loadOrderData,
             ),
           ),
           ButtonStyle02(
             title: '免費諮詢',
             onPressed: () {
-              _serviceLink != null && _serviceLink!.isNotEmpty
-                  ? launchUrl(Uri.parse(_serviceLink!))
+              serviceLink != null && serviceLink.isNotEmpty
+                  ? launchUrl(Uri.parse(serviceLink))
                   : ScaffoldMessenger.of(
                     context,
                   ).showSnackBar(const SnackBar(content: Text('服務連結無效或未設定')));
@@ -343,12 +352,12 @@ class _OrderPageState extends State<OrderPage> {
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
             SummaryCard(
-              title: "待償還訂單數量",
+              title: "示範還款訂單數量",
               value: totalPendingOrders.toString(),
               screenWidth: screenWidth,
             ),
             SummaryCard(
-              title: "待償還總金額",
+              title: "示範還款總金額",
               value: "NTD${totalAmount.toString()}",
               screenWidth: screenWidth,
             ),

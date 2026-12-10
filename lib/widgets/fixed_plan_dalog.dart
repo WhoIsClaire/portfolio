@@ -1,14 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:test7/constants/error_codes.dart';
-import 'package:test7/providers/auth_provider.dart';
-import 'package:test7/providers/authorization_api.dart';
-import 'package:test7/routes/order_page.dart';
-import 'package:test7/routes/plan_page.dart';
-import 'package:test7/services/ins_order_withdraw_service.dart';
-import 'dart:ui';
-
-import 'package:test7/widgets/button_style01.dart'; // 導入 dart:ui 以使用 BackdropFilter
+import 'package:test7/providers/demo_loan_review_provider.dart';
+import 'package:test7/widgets/button_style01.dart';
 
 // 支票借款
 class FixedPlanDialog extends StatefulWidget {
@@ -37,9 +30,7 @@ class FixedPlanDialog extends StatefulWidget {
 }
 
 class _FixedPlanDialogState extends State<FixedPlanDialog> {
-  String? _token;
-  String? _account;
-  late AuthorizationService authService; // 使用 late 關鍵字來延遲初始化
+  bool _isSubmitting = false;
   int? nActiveFeeAmount; // 定義為類的成員變數
   String? nActiveFeeAmountString; // 定義為類的成員變數
   int? nFeeAmount; // 定義為類的成員變數
@@ -61,61 +52,44 @@ class _FixedPlanDialogState extends State<FixedPlanDialog> {
 
     int nFeeAmount = ((fee * amount * 0.01).round()); // 開辦費 = 額度 * 開辦費比例
     nFeeAmountString = nFeeAmount.toString(); // 將計算結果轉換為字串
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      _token = authProvider.token; // 獲取 token
-      _account = authProvider.account; // 獲取帳號
-
-      print('Token: $_token'); // 驗證 token 是否成功存取
-      print('Account: $_account'); // 驗證帳號是否成功存取
-
-      // 確保在 token 和 account 都不為 null 時初始化 authService
-      if (_token != null && _account != null) {
-        authService = AuthorizationService(
-          // merchant: merchant,
-          account: _account!,
-          token: _token!,
-        );
-      } else {
-        // 處理錯誤或提供預設行為
-        print("未取得授權，請重新登入");
-      }
-    });
   }
 
-  void _insOrderWithdraw() async {
-    if (_token == null) return;
-    try {
-      final insOrderWithdrawService = InsOrderWithdrawService();
-      final success = await insOrderWithdrawService.insOrderWithdraw(
-        _token!,
-        widget.planId,
-        widget.nAmount.toString(),
-      );
-
-      if (success) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('建立訂單成功')));
-      } else {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('建立訂單錯誤')));
-      }
-    } catch (e) {
-      String errorMsg = '建立訂單錯誤';
-      // 直接將 e 轉成 int
-      int? code = int.tryParse(e.toString());
-      if (code != null) {
-        errorMsg = ErrorCodes.getMessage(code);
-      } else {
-        errorMsg = e.toString();
-      }
+  Future<void> _submitApplication() async {
+    if (_isSubmitting) return;
+    final amount = int.tryParse(widget.nAmount);
+    if (amount == null) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(' $errorMsg')));
-      print('建立訂單錯誤: $errorMsg');
+      ).showSnackBar(const SnackBar(content: Text('方案金額無效，無法建立示範申請')));
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+    try {
+      await context.read<DemoLoanReviewProvider>().createLoanOrder(
+        planId: widget.planId,
+        amount: amount,
+      );
+
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop(true);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('示範申請已建立；不代表實際核准或撥款。')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('無法建立示範申請：$error')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
     }
   }
 
@@ -206,18 +180,14 @@ class _FixedPlanDialogState extends State<FixedPlanDialog> {
                         color: Colors.grey[400], // 線的顏色
                       ),
                       SizedBox(height: screenWidth * 0.05), // 增加標題與其他內容之間的空間
+                      const Text(
+                        '本機示範流程，不會送出真實申請或進行撥款。',
+                        textAlign: TextAlign.center,
+                      ),
+                      SizedBox(height: screenWidth * 0.03),
                       ButtonStyle01(
-                        title: '提交',
-                        onPressed: () {
-                          // 建立訂單api
-                          _insOrderWithdraw();
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => OrderPage(),
-                            ),
-                          );
-                        },
+                        title: _isSubmitting ? '處理中...' : '提交',
+                        onPressed: _submitApplication,
                       ), // 顯示諮詢按鈕
                     ],
                   ),

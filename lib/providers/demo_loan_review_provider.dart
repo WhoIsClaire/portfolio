@@ -32,6 +32,20 @@ class DemoLoanReviewProvider extends ChangeNotifier {
 
   Future<List<LoanOrder>> loadLoanOrders() => _repository.loadLoanOrders();
 
+  Future<LoanOrder> submitContractSignature({
+    required String withdrawOrder,
+  }) async {
+    if (_disposed) {
+      throw StateError('The demo loan review provider has been disposed.');
+    }
+
+    final order = await _repository.submitContractSignature(
+      withdrawOrder: withdrawOrder,
+    );
+    if (!_disposed) notifyListeners();
+    return order;
+  }
+
   Future<LoanOrder> createLoanOrder({
     required String planId,
     required int amount,

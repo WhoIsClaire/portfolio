@@ -10,6 +10,7 @@ class AuthProvider with ChangeNotifier {
   int? _hasVideo;
   String? _loanReady;
   String? _companyName;
+  bool _isDemoSession = false;
   String? get token => _token;
   String? get account => _account;
   String? get qrName => _qrName;
@@ -19,6 +20,26 @@ class AuthProvider with ChangeNotifier {
   int? get hasVideo => _hasVideo;
   String? get loanReady => _loanReady;
   String? get companyName => _companyName;
+  bool get isDemoSession => _isDemoSession;
+
+  void setDemoSession(bool isDemoSession) {
+    _isDemoSession = isDemoSession;
+    notifyListeners();
+  }
+
+  void clearSession() {
+    _token = null;
+    _account = null;
+    _qrName = null;
+    _qrLink = null;
+    _serviceLink = null;
+    _qrImg = null;
+    _hasVideo = null;
+    _loanReady = null;
+    _isDemoSession = false;
+    notifyListeners();
+  }
+
   // 參數可以為 null
   void setToken(String? token) {
     _token = token;

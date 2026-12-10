@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:test7/constants/error_codes.dart';
-import 'package:test7/routes/personal_page.dart';
+import 'package:test7/models/demo_models.dart' as demo_models;
+import 'package:test7/providers/demo_loan_review_provider.dart';
+import 'package:test7/repositories/demo_repository.dart';
 import 'package:test7/widgets/qr_header_widget.dart';
 import 'package:test7/widgets/custom_floating_action_button.dart';
-import 'package:test7/widgets/fixed_plan_dalog.dart';
 import 'package:test7/widgets/loan_plan.dart';
 import 'package:test7/providers/auth_provider.dart';
-import 'package:test7/providers/authorization_api.dart';
-import 'package:test7/routes/login_page.dart';
-import 'package:test7/services/get_plan_data_service.dart';
-import 'package:test7/widgets/button_style01.dart';
 import 'package:test7/widgets/button_style02.dart';
 import 'package:test7/widgets/custom_bottom_navigation_bar.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -22,58 +18,72 @@ class PlanPage extends StatefulWidget {
 }
 
 class _PlanPageState extends State<PlanPage> {
-  String? _token;
-  String? _account;
   String? _qrName;
   String? _serviceLink;
   String? _qrImg;
   String? _qrLink;
-  String? _loanReady;
-  List<Map<String, dynamic>>? _planData; // 使用 List 來儲存方案資料
-  late AuthorizationService authService;
+  String _loanReady = 'unReady';
+  List<Map<String, dynamic>> _planData = [];
+  bool _isLoading = true;
+  String? _loadError;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      _token = authProvider.token;
-      _account = authProvider.account;
-      // print('Token: $_token');
-      // print('Account: $_account');
-      if (_token != null && _account != null) {
-        authService = AuthorizationService(account: _account!, token: _token!);
-        _getPlanData();
-      } else {
-        print("連線異常，請重新登入");
-      }
-    });
+    _loadPlanData();
   }
 
-  Future<void> _getPlanData() async {
+  Future<void> _loadPlanData() async {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+
     try {
-      final getplanDataService = GetPlanDataService();
-      final planData = await getplanDataService.getPlanData(_token!);
-      if (planData != null) {
-        setState(() {
-          _planData = List<Map<String, dynamic>>.from(planData);
-        });
-      } else {
-        print('planData != null');
-      }
-    } catch (e) {
-      String errorMsg = '獲取方案資料失敗';
-      // 直接將 e 轉成 int
-      int? code = int.tryParse(e.toString());
-      if (code != null) {
-        errorMsg = ErrorCodes.getMessage(code);
-      } else {
-        errorMsg = e.toString();
-      }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(' $errorMsg')));
-      print('獲取方案資料失敗: $errorMsg');
+      final demoLoanReviewProvider = context.read<DemoLoanReviewProvider>();
+      final demoRepository = context.read<DemoRepository>();
+      final plans = await demoLoanReviewProvider.loadLoanPlans();
+      final profile = await demoRepository.loadUserProfile();
+      final planData = plans.map(_toLegacyPlanData).toList(growable: false);
+
+      if (!mounted) return;
+      setState(() {
+        _planData = planData;
+        _loanReady = profile.isReadyForLoan ? 'ready' : 'unReady';
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = '載入方案資料失敗：$error';
+        _isLoading = false;
+      });
     }
+  }
+
+  Map<String, dynamic> _toLegacyPlanData(demo_models.LoanPlan plan) {
+    if (plan.type == demo_models.LoanPlanType.fixed &&
+        plan.fixedAmount == null) {
+      throw StateError('Fixed demo plan ${plan.id} has no fixed amount.');
+    }
+
+    return {
+      'nPlanType': plan.type == demo_models.LoanPlanType.fixed ? '1' : '2',
+      'nId': plan.id,
+      'sPlanName': plan.name,
+      'sPlanContent': plan.content,
+      'nAmount': plan.fixedAmount?.toString(),
+      'nAmountMin': plan.minimumAmount.toString(),
+      'nAmountMax': plan.maximumAmount.toString(),
+      'nAmountMaxLimit': plan.maximumApplicationAmount.toString(),
+      'nPercent': plan.percent.toString(),
+      'nActiveFee': plan.activeFeePercent.toString(),
+      'nFee': plan.feePercent.toString(),
+      'nAccMoney': plan.creditedAmount?.toString() ?? '',
+      'nRepayDay': plan.repaymentDays.toString(),
+      'nClick': plan.eligible ? '1' : '0',
+      'nHasOrder': plan.hasActiveOrder ? 1 : 0,
+    };
   }
 
   @override
@@ -81,13 +91,10 @@ class _PlanPageState extends State<PlanPage> {
     double screenWidth = MediaQuery.of(context).size.width; // 獲取螢幕寬度
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
-        _token = authProvider.token;
-        _account = authProvider.account;
         _serviceLink = authProvider.serviceLink;
         _qrName = authProvider.qrName;
         _qrLink = authProvider.qrLink; // 獲取最新的 QR 連結
         _qrImg = authProvider.qrImg;
-        _loanReady = authProvider.loanReady;
 
         return Scaffold(
           resizeToAvoidBottomInset: true, // 確保頁面會自動調整避免被鍵盤遮擋
@@ -110,20 +117,30 @@ class _PlanPageState extends State<PlanPage> {
                     qrName: _qrName,
                     qrImg: _qrImg,
                   ),
-                  // 方案選項區塊
-                  _planData !=
-                          null // 確保 _planData 不為 null
-                      ? Column(
-                        // 使用 Column 來包裝 ListView
-                        children: List.generate(_planData!.length, (index) {
-                          return LoanPlan(
-                            screenWidth,
-                            _planData![index], // 傳遞整個計畫資料
-                            _loanReady!,
-                          );
-                        }),
-                      )
-                      : const CircularProgressIndicator(), // 如果 _planData 為 null，顯示加載指示器
+                  if (_isLoading)
+                    const CircularProgressIndicator()
+                  else if (_loadError != null)
+                    Column(
+                      children: [
+                        Text(_loadError!),
+                        TextButton(
+                          onPressed: _loadPlanData,
+                          child: const Text('重新載入'),
+                        ),
+                      ],
+                    )
+                  else if (_planData.isEmpty)
+                    const Text('暫無方案')
+                  else
+                    Column(
+                      children: List.generate(_planData.length, (index) {
+                        return LoanPlan(
+                          screenWidth,
+                          _planData[index],
+                          _loanReady,
+                        );
+                      }),
+                    ),
                   ButtonStyle02(
                     title: '免費諮詢',
                     onPressed: () {

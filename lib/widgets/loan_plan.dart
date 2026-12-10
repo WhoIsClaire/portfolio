@@ -19,13 +19,71 @@ class LoanPlan extends StatefulWidget {
 class _LoanPlanState extends State<LoanPlan> {
   double _loanAmount = 500; // 預設貸款金額
   final TextEditingController _controller = TextEditingController();
+  bool _hasActiveOrder = false;
+
   @override
   void initState() {
     super.initState();
+    _hasActiveOrder = widget.planData['nHasOrder'] == 1;
     // 使用 planData 中的 nAmountMin 初始化貸款金額
     _loanAmount =
         double.tryParse(widget.planData['nAmountMin'].toString()) ?? 500;
     _controller.text = NumberFormat('#,###').format(_loanAmount.toInt());
+  }
+
+  @override
+  void didUpdateWidget(covariant LoanPlan oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.planData['nHasOrder'] != widget.planData['nHasOrder']) {
+      _hasActiveOrder = widget.planData['nHasOrder'] == 1;
+    }
+  }
+
+  Future<void> _showFixedPlanDialog(Map<String, dynamic> planData) async {
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder:
+          (_) => FixedPlanDialog(
+            planId: planData['nId'],
+            planName: planData['sPlanName'],
+            nAmount: planData['nAmount'],
+            nPercent: planData['nPercent'],
+            nActiveFee: planData['nActiveFee'],
+            nFee: planData['nFee'],
+            nAccMoney: planData['nAccMoney'],
+            nRepayDay: planData['nRepayDay'],
+          ),
+    );
+
+    if (submitted != true || !mounted) return;
+    setState(() {
+      _hasActiveOrder = true;
+    });
+  }
+
+  Future<void> _showFlexiblePlanDialog(Map<String, dynamic> planData) async {
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder:
+          (_) => FlexiblePlanDialog(
+            planId: planData['nId'],
+            planName: planData['sPlanName'],
+            value: _loanAmount,
+            nAmountMin: double.tryParse(planData['nAmountMin'].toString()) ?? 0,
+            nAmountMaxLimit:
+                double.tryParse(planData['nAmountMaxLimit'].toString()) ?? 0,
+            nPercent: planData['nPercent'],
+            nActiveFee: planData['nActiveFee'],
+            nFee: planData['nFee'],
+            nAccMoney: planData['nAccMoney'],
+            nRepayDay: planData['nRepayDay'],
+          ),
+    );
+
+    if (submitted != true || !mounted) return;
+    setState(() {
+      _hasActiveOrder = true;
+    });
   }
 
   // 更新貸款金額
@@ -155,22 +213,7 @@ class _LoanPlanState extends State<LoanPlan> {
                     title: '我要申請',
                     onPressed: () {
                       if (loanReady == 'ready') {
-                        showDialog(
-                          context: context,
-                          builder: (BuildContext context) {
-                            // 顯示已上傳的明細
-                            return FixedPlanDialog(
-                              planId: planData['nId'],
-                              planName: planData['sPlanName'],
-                              nAmount: planData['nAmount'],
-                              nPercent: planData['nPercent'],
-                              nActiveFee: planData['nActiveFee'],
-                              nFee: planData['nFee'],
-                              nAccMoney: planData['nAccMoney'],
-                              nRepayDay: planData['nRepayDay'],
-                            );
-                          },
-                        );
+                        _showFixedPlanDialog(planData);
                       } else {
                         showDialog(
                           context: context,
@@ -254,7 +297,7 @@ class _LoanPlanState extends State<LoanPlan> {
         ),
 
         // 當方案狀態為申請中 0:否 1:是時覆蓋一層黑色半透明遮罩
-        if (planData['nHasOrder'] == 1)
+        if (_hasActiveOrder)
           Positioned.fill(
             child: Container(
               margin: EdgeInsets.all(screenWidth * 0.05),
@@ -385,32 +428,7 @@ class _LoanPlanState extends State<LoanPlan> {
                     title: '我要申請',
                     onPressed: () {
                       if (loanReady == 'ready') {
-                        showDialog(
-                          context: context,
-                          builder: (BuildContext context) {
-                            return FlexiblePlanDialog(
-                              planId: planData['nId'],
-                              planName: planData['sPlanName'],
-                              value: _loanAmount, //換為 double
-                              nAmountMin:
-                                  double.tryParse(
-                                    planData['nAmountMin'].toString(),
-                                  ) ??
-                                  0, // 轉換為 double
-                              nAmountMaxLimit:
-                                  double.tryParse(
-                                    planData['nAmountMaxLimit'].toString(),
-                                  ) ??
-                                  0, // 轉換為 double
-                              nPercent: planData['nPercent'],
-                              nActiveFee: planData['nActiveFee'],
-                              nFee: planData['nFee'],
-                              nAccMoney: planData['nAccMoney'],
-                              nRepayDay: planData['nRepayDay'],
-                              // nClick: planData['nClick'],
-                            );
-                          },
-                        );
+                        _showFlexiblePlanDialog(planData);
                       } else {
                         showDialog(
                           context: context,
@@ -496,7 +514,7 @@ class _LoanPlanState extends State<LoanPlan> {
         ),
 
         // 當方案狀態為申請中 0:否 1:是時覆蓋一層黑色半透明遮罩
-        if (planData['nHasOrder'] == 1)
+        if (_hasActiveOrder)
           Positioned.fill(
             child: Container(
               margin: EdgeInsets.all(screenWidth * 0.05),

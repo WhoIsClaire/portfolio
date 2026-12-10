@@ -18,6 +18,8 @@ import 'package:test7/providers/auth_provider.dart';
 import 'package:test7/providers/authorization_api.dart';
 import 'package:test7/providers/authorization_exception.dart';
 import 'package:test7/providers/authorization_recording.dart';
+import 'package:test7/models/demo_models.dart';
+import 'package:test7/repositories/demo_repository.dart';
 import 'package:test7/routes/login_page.dart';
 import 'package:test7/services/get_user_data_service.dart';
 import 'package:test7/services/upt_user_detail_service.dart';
@@ -46,6 +48,7 @@ class _PersonalPageState extends State<PersonalPage> {
   int? _hasVideo;
   Map<String, dynamic>? _userData;
   Map<String, dynamic>? _userBankData;
+  UserProfile? _demoProfile;
   late AuthorizationService authService;
   final _formKey = GlobalKey<FormState>();
   final List<File?> _images = List.filled(6, null); // 存儲圖片的列表，最多6張圖片
@@ -61,14 +64,22 @@ class _PersonalPageState extends State<PersonalPage> {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       _token = authProvider.token;
       _account = authProvider.account;
-      // print('Token: $_token');
-      // print('Account: $_account');
-      if (_token != null && _account != null) {
+      if (authProvider.isDemoSession) {
+        _loadDemoProfile();
+      } else if (_token != null && _account != null) {
         authService = AuthorizationService(account: _account!, token: _token!);
         _getUserData();
       } else {
         print("連線異常，請重新登入");
       }
+    });
+  }
+
+  Future<void> _loadDemoProfile() async {
+    final profile = await context.read<DemoRepository>().loadUserProfile();
+    if (!mounted) return;
+    setState(() {
+      _demoProfile = profile;
     });
   }
 
@@ -263,6 +274,7 @@ class _PersonalPageState extends State<PersonalPage> {
   }
 
   Future<void> uptUserDetail() async {
+    if (context.read<AuthProvider>().isDemoSession) return;
     if (_formKey.currentState!.validate()) {
       // 收集需要更新的資料
       final updatedData = {
@@ -383,58 +395,59 @@ class _PersonalPageState extends State<PersonalPage> {
                         qrName: _qrName,
                         qrImg: _qrImg,
                       ),
-                      // const LoanPlan(),
-                      UserDataFormFieldsWidget(
-                        userData: _userData, //   提供一個默認的空 Map
-                        userBankData: _userBankData, // 提供一個默認的空 Map
-                        formKey: _formKey,
-                        loanReady: _loanReady,
-                        onChanged: (key, value) {
-                          setState(() {
-                            _userData![key] = value; // 動態更新 userData 中對應欄位
-                            _userBankData![key] = value; // 動態更新 userData 中對應欄位
-                          });
-                        },
-                      ),
-
-                      if (_loanReady != 'ready') ...[
-                        UploadImageWidget(
-                          images: _images,
-                          isUploading: _isUploading,
-                          uploadProgress: _uploadProgress,
-                          onPickImage: _pickImage,
+                      if (authProvider.isDemoSession)
+                        _buildDemoProfile(screenWidth)
+                      else ...[
+                        UserDataFormFieldsWidget(
+                          userData: _userData,
+                          userBankData: _userBankData,
+                          formKey: _formKey,
+                          loanReady: _loanReady,
+                          onChanged: (key, value) {
+                            setState(() {
+                              _userData![key] = value;
+                              _userBankData![key] = value;
+                            });
+                          },
                         ),
-                        UploadVideoWidget(
-                          confirmedVideoFile: _confirmedVideoFile,
-                          videoController: _videoController,
-                          onRecordVideo: _recordVideoAndReturnFile,
-                        ),
-                        // 如果正在 loading，顯示 CircularProgressIndicator
-                        if (_isLoading)
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SizedBox(
-                                width: screenWidth * 0.12,
-                                height: screenWidth * 0.12,
-                                child: const CircularProgressIndicator(),
-                              ),
-                              SizedBox(height: screenWidth * 0.04),
-                              Text(
-                                '資料傳送中，請勿離開頁面',
-                                style: TextStyle(
-                                  color: Colors.red,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: screenWidth * 0.045,
-                                ),
-                              ),
-                            ],
-                          )
-                        else
-                          ElevatedButton(
-                            onPressed: uptUserDetail,
-                            child: const Text('送出資料'),
+                        if (_loanReady != 'ready') ...[
+                          UploadImageWidget(
+                            images: _images,
+                            isUploading: _isUploading,
+                            uploadProgress: _uploadProgress,
+                            onPickImage: _pickImage,
                           ),
+                          UploadVideoWidget(
+                            confirmedVideoFile: _confirmedVideoFile,
+                            videoController: _videoController,
+                            onRecordVideo: _recordVideoAndReturnFile,
+                          ),
+                          if (_isLoading)
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: screenWidth * 0.12,
+                                  height: screenWidth * 0.12,
+                                  child: const CircularProgressIndicator(),
+                                ),
+                                SizedBox(height: screenWidth * 0.04),
+                                Text(
+                                  '資料傳送中，請勿離開頁面',
+                                  style: TextStyle(
+                                    color: Colors.red,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: screenWidth * 0.045,
+                                  ),
+                                ),
+                              ],
+                            )
+                          else
+                            ElevatedButton(
+                              onPressed: uptUserDetail,
+                              child: const Text('送出資料'),
+                            ),
+                        ],
                       ],
                       ButtonStyle02(
                         title: '免費諮詢',
@@ -461,4 +474,43 @@ class _PersonalPageState extends State<PersonalPage> {
       },
     );
   }
+
+  Widget _buildDemoProfile(double screenWidth) {
+    final profile = _demoProfile;
+    if (profile == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(screenWidth * 0.04),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '本機示範個人資料',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text('以下均為合成資料，僅供展示；不會連線或上傳。'),
+            _demoProfileField('姓名', profile.realName),
+            _demoProfileField('電話', profile.phone),
+            _demoProfileField('身分證字號', profile.idCard),
+            _demoProfileField('地址', profile.address),
+            _demoProfileField('公司', profile.companyName),
+            _demoProfileField('職位', profile.jobTitle),
+            _demoProfileField('銀行代碼', profile.bankDetails.bankCode),
+            _demoProfileField('銀行帳號', profile.bankDetails.accountNumber),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _demoProfileField(String label, String value) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    dense: true,
+    title: Text(label),
+    subtitle: Text(value),
+  );
 }

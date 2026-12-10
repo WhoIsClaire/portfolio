@@ -410,6 +410,46 @@ void main() {
     });
 
     test(
+      'rejects a receipt while an extension is pending confirmation',
+      () async {
+        final initialOrder = (await repository.loadRepaymentOrders()).single;
+        final pendingExtension = RepaymentExtension(
+          id: 'extension-pending',
+          statusCode: '0',
+          delayMoney: 100,
+          delayCount: 1,
+          oldLimitTime: initialOrder.orderLimitTime,
+          orderLimitTime: initialOrder.orderLimitTime.add(
+            const Duration(days: 1),
+          ),
+        );
+        final pendingOrders = [
+          initialOrder.copyWith(
+            checkStatusCode: '2',
+            extensions: [pendingExtension],
+          ),
+          initialOrder.copyWith(extensions: [pendingExtension]),
+        ];
+
+        for (final order in pendingOrders) {
+          final testRepository = DemoRepository(repaymentOrders: [order]);
+
+          await expectLater(
+            testRepository.submitRepaymentReceipt(
+              withdrawOrder: order.withdrawOrder,
+              receiptPath: 'demo://receipt',
+            ),
+            throwsA(isA<StateError>()),
+          );
+          final unchanged = (await testRepository.loadRepaymentOrders()).single;
+          expect(unchanged.checkStatusCode, order.checkStatusCode);
+          expect(unchanged.receiptPath, isNull);
+          expect(unchanged.extensions, order.extensions);
+        }
+      },
+    );
+
+    test(
       'accepts a valid pending extension without changing the current due date',
       () async {
         final initialOrder = (await repository.loadRepaymentOrders()).single;

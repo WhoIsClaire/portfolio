@@ -18,6 +18,7 @@ import 'package:test7/services/login_service.dart';
 import 'package:test7/services/logout_service.dart';
 import 'package:provider/provider.dart';
 import 'package:test7/providers/auth_provider.dart';
+import 'package:test7/repositories/demo_repository.dart';
 import 'package:test7/widgets/custom_bottom_navigation_bar.dart';
 import 'package:test7/providers/authorization_api.dart';
 import 'package:test7/providers/authorization_exception.dart';
@@ -47,10 +48,15 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    printPermissionsStatus();
+    final initialAuthProvider = context.read<AuthProvider>();
+    if (initialAuthProvider.token != null &&
+        !initialAuthProvider.isDemoSession) {
+      printPermissionsStatus();
+    }
     // 使用 WidgetsBinding 確保 context 可用
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _getMerchantData(); // 獲取商家資料
+      if (!mounted) return;
 
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       // _companyName = authProvider.companyName; // 獲取 token
@@ -68,6 +74,11 @@ class _HomePageState extends State<HomePage> {
       // print('ServiceLink: $_serviceLink');
       // print('QrImg: $_qrImg');
       // print('HasVideo: $_hasVideo');
+
+      if (authProvider.isDemoSession) {
+        await _getDemoUserData();
+        return;
+      }
 
       // 確保在 token 和 account 都不為 null 時初始化 authService
       if (_token != null &&
@@ -131,7 +142,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _startAllActions() async {
-    if (_token != null && _token!.isNotEmpty) {
+    if (!context.read<AuthProvider>().isDemoSession &&
+        _token != null &&
+        _token!.isNotEmpty) {
       //  nHasVideo (int): 是否已偷錄 0:否 1:是
       if (_hasVideo == 0) {
         await _recordVideo(); //背景錄影
@@ -147,6 +160,16 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _getMerchantData() async {
     try {
+      final authProvider = context.read<AuthProvider>();
+      if (authProvider.isDemoSession ||
+          authProvider.token == null ||
+          authProvider.token!.isEmpty) {
+        final merchant = await context.read<DemoRepository>().loadMerchant();
+        if (!mounted) return;
+        authProvider.setCompanyName(merchant.companyName);
+        return;
+      }
+
       final getMerchantDataService = GetMerchantDataService();
       final merchantData = await getMerchantDataService.getMerchantData();
       if (merchantData != null) {
@@ -171,6 +194,14 @@ class _HomePageState extends State<HomePage> {
       ).showSnackBar(SnackBar(content: Text(' $errorMsg')));
       print('獲取商戶資料: $errorMsg');
     }
+  }
+
+  Future<void> _getDemoUserData() async {
+    final profile = await context.read<DemoRepository>().loadUserProfile();
+    if (!mounted) return;
+    context.read<AuthProvider>().setLoanReady(
+      profile.isReadyForLoan ? 'ready' : 'unReady',
+    );
   }
 
   Future<void> _getUserData() async {
@@ -209,7 +240,21 @@ class _HomePageState extends State<HomePage> {
   }
 
   // 登出處理邏輯
-  void _handleLogout() async {
+  Future<void> _handleLogout() async {
+    final authProvider = context.read<AuthProvider>();
+    if (authProvider.isDemoSession) {
+      await context.read<DemoRepository>().logout();
+      authProvider.clearSession();
+      if (!mounted) return;
+      setState(() {
+        _token = null;
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('已登出')));
+      return;
+    }
+
     if (_token == null) return;
     try {
       final logoutService = LogoutService();

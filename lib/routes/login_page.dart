@@ -1,22 +1,87 @@
 import 'package:flutter/material.dart';
-import 'package:test7/constants/error_codes.dart';
-import 'package:test7/main.dart';
-import 'package:test7/routes/home_page.dart';
-import 'package:test7/routes/order_page.dart';
-import 'package:test7/routes/personal_page.dart';
-import 'package:test7/routes/plan_page.dart';
-import 'package:test7/routes/reset_password_page.dart';
-import 'package:test7/services/login_service.dart';
 import 'package:provider/provider.dart';
 import 'package:test7/providers/auth_provider.dart';
+import 'package:test7/repositories/demo_repository.dart';
+import 'package:test7/routes/home_page.dart';
 import 'package:test7/widgets/header_widget.dart';
 
-class LoginPage extends StatelessWidget {
-  LoginPage({super.key});
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final FocusNode phoneFocusNode = FocusNode();
   final FocusNode passwordFocusNode = FocusNode();
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    phoneController.dispose();
+    passwordController.dispose();
+    phoneFocusNode.dispose();
+    passwordFocusNode.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleLogin() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final session = await context.read<DemoRepository>().login(
+        phoneController.text,
+        passwordController.text,
+      );
+
+      if (!mounted) return;
+      if (session == null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('帳號或密碼錯誤')));
+        return;
+      }
+      if (session.user.requiresPasswordReset) {
+        await context.read<DemoRepository>().logout();
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('本機示範帳號不支援重設密碼')));
+        return;
+      }
+
+      final authProvider = context.read<AuthProvider>();
+      authProvider.setDemoSession(true);
+      authProvider.setToken(session.token);
+      authProvider.setAccount(session.user.account);
+      authProvider.setQrName(session.qrName);
+      authProvider.setQrLink(session.qrLink);
+      authProvider.setServiceLink(session.serviceLink);
+      authProvider.setQrImg(session.qrImage);
+      authProvider.setHasVideo(session.hasVideo);
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomePage()),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('登入失敗: $error')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,87 +171,14 @@ class LoginPage extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(30),
                                   ),
                                 ),
-                                onPressed: () async {
-                                  try {
-                                    final loginService = LoginService();
-                                    final userData = await loginService.login(
-                                      phoneController.text,
-                                      passwordController.text,
-                                    );
-                                    if (userData != null) {
-                                      // 存入 Provider
-                                      Provider.of<AuthProvider>(
-                                        context,
-                                        listen: false,
-                                      ).setToken(userData.token);
-                                      Provider.of<AuthProvider>(
-                                        context,
-                                        listen: false,
-                                      ).setAccount(phoneController.text);
-                                      Provider.of<AuthProvider>(
-                                        context,
-                                        listen: false,
-                                      ).setQrName(userData.qrName);
-                                      Provider.of<AuthProvider>(
-                                        context,
-                                        listen: false,
-                                      ).setQrLink(userData.qrLink);
-                                      Provider.of<AuthProvider>(
-                                        context,
-                                        listen: false,
-                                      ).setServiceLink(userData.serviceLink);
-                                      Provider.of<AuthProvider>(
-                                        context,
-                                        listen: false,
-                                      ).setQrImg(userData.qrImg);
-                                      Provider.of<AuthProvider>(
-                                        context,
-                                        listen: false,
-                                      ).setHasVideo(userData.hasVideo);
-                                      //0:正常 1:重設密碼
-                                      if (userData.resetPw == 0) {
-                                        Navigator.pushReplacement(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder:
-                                                (context) => const HomePage(),
-                                          ),
-                                        );
-                                      } else {
-                                        // ResetPasswordPage();
-                                        Navigator.pushReplacement(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder:
-                                                (context) => ResetPasswordPage(
-                                                  token: userData.token,
-                                                ),
-                                          ),
-                                        );
-                                      }
-                                    } else {
-                                      print('userData == null');
-                                    }
-                                  } catch (e) {
-                                    String errorMsg = '登入失敗';
-                                    // 直接將 e 轉成 int
-                                    int? code = int.tryParse(e.toString());
-                                    if (code != null) {
-                                      errorMsg = ErrorCodes.getMessage(code);
-                                    } else {
-                                      errorMsg = e.toString();
-                                    }
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(' $errorMsg')),
-                                    );
-                                    print('登入失敗: $errorMsg');
-                                  }
-                                },
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 12),
+                                onPressed: _isLoading ? null : _handleLogin,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
                                   child: Text(
-                                    '登 入',
-                                    style: TextStyle(
+                                    _isLoading ? '登入中...' : '登 入',
+                                    style: const TextStyle(
                                       fontSize: 18,
                                       color: Colors.white,
                                     ),
