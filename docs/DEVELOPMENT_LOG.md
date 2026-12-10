@@ -1,16 +1,28 @@
 # Development Log
 
+# 開發日誌
+
 This log records completed development phases, their scope, decisions, validation, and known follow-up work.
 
+本日誌記錄已完成的開發階段、範圍、技術決策、驗證與已知後續工作；每個階段下方保留繁體中文標題與摘要以對照英文原文。
+
 ## Phase 0 — Project analysis and planning
+
+## 階段 0 — 專案分析與規劃
 
 **Date:** 2026-12-10
 
 ### Objective
 
+### 目標
+
 Understand the existing Flutter application and plan its transition to a standalone portfolio demo using local data.
 
+了解既有 Flutter 應用程式，並規劃使用本機資料將其轉換為獨立作品集示範。
+
 ### Summary
+
+### 摘要
 
 - Reviewed the existing Flutter routes, providers, services, models, and UI workflows.
 - Used the existing Graphify knowledge graph to orient the architecture review.
@@ -23,16 +35,22 @@ Understand the existing Flutter application and plan its transition to a standal
 
 ### Technical decisions
 
+### 技術決策
+
 - Keep Provider and introduce local demo data incrementally.
 - Preserve existing pages and workflows where practical.
 - Disable sensitive automatic device-data collection in the standalone demo.
 
 ### Validation
 
+### 驗證
+
 - `flutter analyze`: 292 findings were reported: 99 warnings and 193 info-level findings.
 - `flutter test`: the existing counter-template widget test failed because it expects counter UI that the app does not provide and pumps the app without its required `AuthProvider`.
 
 ### Known issues and unfinished work
+
+### 已知問題與未完成工作
 
 - The original backend APIs and external systems are unavailable.
 - The application has not yet been converted to use local data.
@@ -44,13 +62,19 @@ Understand the existing Flutter application and plan its transition to a standal
 
 ## Phase 1 — Establish the local demo data foundation
 
+## 階段 1 — 建立本機示範資料基礎
+
 **Date:** 2026-12-10
 
 ### Objective
 
+### 目標
+
 Add typed demo models, an in-memory repository, and focused repository tests without changing existing pages, providers, services, or dependencies.
 
 ### Summary
+
+### 摘要
 
 - Added typed models for demo users and sessions, merchants, loan plans, loan orders, repayment orders, repayment extensions, user profiles, and bank details.
 - Added in-memory fixtures and operations for loading demo data, login/logout, profile updates, loan-order creation, receipt submission, and extension requests.
@@ -65,11 +89,15 @@ Add typed demo models, an in-memory repository, and focused repository tests wit
 
 ### Technical decisions
 
+### 技術決策
+
 - Use Dart fixtures and in-memory state; do not add JSON assets or persistent storage in this phase.
 - Keep the repository concrete and minimal, with no repository interfaces or alternate implementations.
 - Preserve async method signatures for data loading and operations.
 
 ### Validation
+
+### 驗證
 
 - `dart format lib/models/demo_models.dart lib/repositories/demo_repository.dart test/repositories/demo_repository_test.dart`: completed; no further formatting changes were needed on the final run.
 - `flutter test test/repositories/demo_repository_test.dart`: all 6 tests passed.
@@ -78,6 +106,8 @@ Add typed demo models, an in-memory repository, and focused repository tests wit
 - `git diff --check`: passed.
 
 ### Known issues and unfinished work
+
+### 已知問題與未完成工作
 
 - The demo repository is not yet connected to `AuthProvider`, routes, or UI.
 - Existing feature pages and API services still depend on the original backend.
@@ -91,13 +121,19 @@ Add typed demo models, an in-memory repository, and focused repository tests wit
 
 ## Phase 1 follow-up — Repository corrections and loan review simulator core
 
+## 階段 1 後續 — Repository 修正與貸款審核模擬器核心
+
 **Date:** 2026-12-10
 
 ### Objective
 
+### 目標
+
 Strengthen the in-memory demo repository and add an app-scoped, local-only loan review simulator without connecting it to existing feature UI.
 
 ### Summary
+
+### 摘要
 
 - Added loan amount validation against both maximum fields and blocked duplicate applications while a plan is marked active.
 - Added validation for receipt paths and extension requests, and guarded local contract and loan review status updates.
@@ -146,13 +182,19 @@ Strengthen the in-memory demo repository and add an app-scoped, local-only loan 
 
 ## Stage 2B — Local plan application integration
 
+## 階段 2B — 本機方案申請整合
+
 **Date:** 2026-12-10
 
 ### Objective
 
+### 目標
+
 Connect fixed and flexible plan application submission to the existing in-memory repository and loan review simulator, without entering the backend-dependent Order page.
 
 ### Summary
+
+### 摘要
 
 - Replaced the backend submission calls in the fixed and flexible plan dialogs with `DemoLoanReviewProvider.createLoanOrder`, reusing the app-scoped provider and repository.
 - Preserved existing plan display, fee calculations, selected amount behavior, and flexible-plan amount validation.
@@ -170,12 +212,16 @@ Connect fixed and flexible plan application submission to the existing in-memory
 
 ### Technical decisions
 
+### 技術決策
+
 - Keep repository validation as the authority for whether an application can be created; do not duplicate or change its business rules in the dialogs.
 - Return a success result from each dialog so `LoanPlan` can update its local active-order overlay without routing to the still backend-dependent Order page.
 - Keep review outcomes separate from contract signing, repayment-order creation, and disbursement.
 - Leave the existing fixed-plan fixture unchanged. It is already marked as having an active order, so the default fixture remains unavailable for a new application.
 
 ### Validation
+
+### 驗證
 
 - `dart format lib/widgets/fixed_plan_dalog.dart lib/widgets/flexibled_plan_dialog.dart lib/widgets/loan_plan.dart test/widgets/plan_application_flow_test.dart`: completed; no further formatting changes were needed.
 - `flutter test test/widgets/plan_application_flow_test.dart test/repositories/demo_repository_test.dart test/providers/demo_loan_review_provider_test.dart`: all 33 focused tests passed.
@@ -184,6 +230,8 @@ Connect fixed and flexible plan application submission to the existing in-memory
 - The full test suite was not run.
 
 ### Known issues and unfinished work
+
+### 已知問題與未完成工作
 
 - `OrderPage`, HomePage operations, repayment, contract retrieval/signing, and other original backend-dependent flows remain outside this stage.
 - Applications, active-order state, and review outcomes remain in memory and do not survive app process termination.
@@ -196,13 +244,19 @@ Connect fixed and flexible plan application submission to the existing in-memory
 
 ## Stage 2C-1 — Read-only local Order page
 
+## 階段 2C-1 — 唯讀本機訂單頁面
+
 **Date:** 2026-12-10
 
 ### Objective
 
+### 目標
+
 Replace OrderPage's backend order loading with shared in-memory demo data while preventing the existing order cards from starting real contract, settlement, or extension operations.
 
 ### Summary
+
+### 摘要
 
 - OrderPage now loads loan and repayment orders from the app-scoped `DemoRepository`; it does not create another repository or call the order-list APIs.
 - Adapted `LoanOrder` and `RepaymentOrder` data to the existing order-card map fields and reload loan orders when the review provider notifies about a state change.
@@ -222,12 +276,16 @@ Replace OrderPage's backend order loading with shared in-memory demo data while 
 
 ### Technical decisions
 
+### 技術決策
+
 - Use the already shared repository and review provider; keep the existing cards' legacy map inputs to minimize UI rewrites.
 - Preserve the existing card layout and summary structure while identifying amounts, statuses, and due dates as synthetic demo values.
 - Keep contract, settlement, and extension operations read-only until their local behavior and business rules receive separate approval. No local contract PDF is available, so the detail view explicitly says none is provided.
 - Keep the repayment fixtures unchanged and do not create repayment orders when the loan simulator approves an application.
 
 ### Validation
+
+### 驗證
 
 - `dart format lib/routes/order_page.dart lib/widgets/order_progress_card.dart lib/widgets/order_ongoing_card.dart lib/widgets/order_detail_dialog.dart test/widgets/order_page_flow_test.dart`: completed.
 - `flutter test test/widgets/order_page_flow_test.dart test/widgets/plan_application_flow_test.dart test/repositories/demo_repository_test.dart test/providers/demo_loan_review_provider_test.dart`: all 36 focused tests passed.
@@ -236,6 +294,8 @@ Replace OrderPage's backend order loading with shared in-memory demo data while 
 - The full test suite was not run.
 
 ### Known issues and unfinished work
+
+### 已知問題與未完成工作
 
 - OrderPage is read-only for contract signing, settlement, and extension. The existing dialogs and services remain unchanged and must not be reconnected without a separate approved local-demo design.
 - HomePage operations and other non-Order features still use backend-dependent flows.
@@ -248,13 +308,19 @@ Replace OrderPage's backend order loading with shared in-memory demo data while 
 
 ## Stage 2C-2 — Local signature demonstration
 
+## 階段 2C-2 — 本機簽名示範
+
 **Date:** 2026-12-10
 
 ### Objective
 
+### 目標
+
 Replace the backend-dependent contract-signing dialog in the demo Order flow with an explicit, local-only signature demonstration.
 
 ### Summary
+
+### 摘要
 
 - Added a local signature demonstration for approved demo loan orders whose contract state is accepted by the existing repository guard.
 - The user must draw a stroke and explicitly confirm before the local contract status is updated.
@@ -301,13 +367,19 @@ Replace the backend-dependent contract-signing dialog in the demo Order flow wit
 
 ## Stage 2D-1 — Local demo repayment receipt
 
+## 階段 2D-1 — 本機示範還款收據
+
 **Date:** 2026-12-10
 
 ### Objective
 
+### 目標
+
 Enable a clearly labeled local demo receipt-submission state for repayment orders without performing a real payment, selecting a file, or calling backend services.
 
 ### Summary
+
+### 摘要
 
 - Added a demo-only receipt confirmation dialog that uses the app-scoped `DemoRepository` and a `demo://receipt` placeholder.
 - A confirmed demo submission updates the repayment order to the existing pending-confirmation status `11`; it does not imply payment or repayment completion.
@@ -329,6 +401,8 @@ Enable a clearly labeled local demo receipt-submission state for repayment order
 
 ### Technical decisions
 
+### 技術決策
+
 - Reuse the shared `DemoRepository`; do not create a repository or provider instance.
 - Use a non-file demo placeholder for the existing receipt-path field; remove image-picker and upload behavior from this dialog.
 - Preserve status `11` as pending confirmation. Do not automatically approve a payment, alter balances, or mark repayment complete.
@@ -337,6 +411,8 @@ Enable a clearly labeled local demo receipt-submission state for repayment order
 
 ### Validation
 
+### 驗證
+
 - `dart format lib/repositories/demo_repository.dart lib/routes/order_page.dart lib/widgets/order_ongoing_card.dart lib/widgets/paid_settle_dialog.dart test/repositories/demo_repository_test.dart test/widgets/order_page_flow_test.dart`: completed.
 - `flutter test test/widgets/order_page_flow_test.dart test/repositories/demo_repository_test.dart`: all 29 tests passed.
 - `flutter analyze`: reported 217 project issues and exited with a non-zero status. Existing unused-import diagnostics remain in `order_page.dart` and `order_ongoing_card.dart`; no diagnostics were reported in the repository logic, rewritten dialog, or focused tests.
@@ -344,6 +420,8 @@ Enable a clearly labeled local demo receipt-submission state for repayment order
 - The full test suite was not run.
 
 ### Known issues and unfinished work
+
+### 已知問題與未完成工作
 
 - A submitted demo receipt remains at status `11`; there is no local confirmation, rejection, or completion flow.
 - The `demo://receipt` placeholder is in-memory only and does not represent an image, transfer, or payment.
@@ -357,13 +435,19 @@ Enable a clearly labeled local demo receipt-submission state for repayment order
 
 ## Stage 2E — Demo session isolation
 
+## 階段 2E — 示範工作階段隔離
+
 **Date:** 2026-12-10
 
 ### Objective
 
+### 目標
+
 Keep guest and local Demo sessions away from backend profile, authorization, device-data collection, and upload flows.
 
 ### Summary
+
+### 摘要
 
 - Added an explicit Demo-session flag to `AuthProvider`; local login sets it and Demo logout clears the local repository session and auth fields.
 - Guest and Demo HomePage flows load merchant data from the shared `DemoRepository`. Demo sessions load local profile readiness and skip backend user-data and automatic permission/data-collection calls.
@@ -399,6 +483,120 @@ Keep guest and local Demo sessions away from backend profile, authorization, dev
 - Demo profile data and session state remain in memory and do not persist across app restarts.
 - Resetting a Demo password is intentionally unavailable; a reset-required Demo login remains on the login screen with an explanation.
 - Extension pricing, submission, and state transitions remain unavailable and read-only.
+
+### Git commit
+
+- No commit was created.
+
+## Stage 3B — Portfolio test and CI readiness
+
+## 階段 3B — 作品集測試與 CI 就緒
+
+**Date:** 2026-12-10
+
+### Objective
+
+### 目標
+
+Replace the obsolete Flutter counter test and document a reproducible local test workflow for the portfolio demo.
+
+### Summary
+
+### 摘要
+
+- Replaced the counter-template widget test with a startup smoke test that builds `MyApp` with the app's required providers and verifies the local guest home content.
+- Added GitHub Actions to install Flutter 3.29.2 and run `flutter pub get` and the complete `flutter test` suite on pushes and pull requests.
+- Rewrote the starter README with project overview, local run/test instructions, demo credentials, and safety boundaries.
+- Kept analyzer diagnostics outside the CI gate while the existing baseline contains 216 warnings and infos.
+
+### Files created and modified
+
+- Created `.github/workflows/flutter-ci.yml`.
+- Modified `test/widget_test.dart` and `README.md`.
+- Updated `docs/CHANGELOG.md` and `docs/DEVELOPMENT_LOG.md`.
+- No files were deleted.
+
+### Technical decisions
+
+### 技術決策
+
+- Pin the workflow to Flutter 3.29.2, matching the locally verified Flutter/Dart toolchain and the project's Dart `^3.7.0` constraint.
+- Keep CI focused on tests; do not hide or suppress the existing analyzer diagnostics.
+- Document that demo data is synthetic and in-memory, that no real payment or contract is performed, and that extensions remain read-only.
+- Do not add or upgrade dependencies.
+
+### Validation
+
+### 驗證
+
+- `dart format test/widget_test.dart`: completed; no formatting changes were needed.
+- `flutter test`: all 45 tests passed.
+- `flutter analyze`: 216 diagnostics (80 warnings, 136 infos, no errors); command exited non-zero. No diagnostics were reported in `test/widget_test.dart`.
+- GitHub Actions was not executed in this local environment; native Android/iOS builds were not run.
+- `git diff --check`: passed after the final documentation update.
+
+### Known issues and unfinished work
+
+### 已知問題與未完成工作
+
+- Analyzer cleanup remains separate; the CI workflow currently gates only on tests.
+- Android release signing still uses the debug signing configuration, and the iOS deployment targets remain inconsistent.
+- Seven old tracked IPA artifacts should be reviewed before publishing the repository.
+- Demo data remains in memory; extension pricing and submission remain read-only.
+
+### Git commit
+
+- No commit was created.
+
+## Stage 3C — Traditional Chinese documentation translations
+
+## 階段 3C — 文件繁體中文翻譯
+
+**Date:** 2026-12-10
+
+### Objective
+
+### 目標
+
+Add Traditional Chinese translations below the English descriptions in the primary documentation files without removing or rewriting existing technical records.
+
+在主要文件的英文描述下方新增繁體中文譯文，不刪除或改寫既有技術紀錄。
+
+### Summary
+
+### 摘要
+
+- Added bilingual headings and translated prose to `docs/ARCHITECTURE.md`.
+- Added Traditional Chinese translations for the changelog introduction, feature entries, and notes in `docs/CHANGELOG.md`.
+- Added bilingual phase and section headings to `docs/DEVELOPMENT_LOG.md`, while preserving all original English records.
+
+### Files modified
+
+- `docs/ARCHITECTURE.md`
+- `docs/CHANGELOG.md`
+- `docs/DEVELOPMENT_LOG.md`
+
+### Technical decisions
+
+### 技術決策
+
+- Preserve existing English text and technical identifiers exactly.
+- Place Traditional Chinese translations immediately after the corresponding English prose or as a clearly labeled bilingual block.
+- Keep code architecture and application behavior unchanged.
+
+### Validation
+
+### 驗證
+
+- `git diff --check -- docs/ARCHITECTURE.md docs/CHANGELOG.md docs/DEVELOPMENT_LOG.md`: passed.
+- No application code or dependency changes were made; Flutter tests were not required for this documentation-only phase.
+
+### Known issues and unfinished work
+
+### 已知問題與未完成工作
+
+- Detailed English bullet lists in `docs/DEVELOPMENT_LOG.md` retain bilingual section headings but are not individually translated line by line.
+- Future documentation entries should follow the English-first, Traditional Chinese-second format.
 
 ### Git commit
 
