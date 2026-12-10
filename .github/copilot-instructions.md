@@ -60,3 +60,12 @@ A phase is not considered complete until its implementation, validation, review,
 - Prefer incremental refactoring over large-scale rewrites.
 - Follow existing project conventions and architecture.
 - Avoid unrelated modifications.
+
+## Communication Language
+
+- Use Traditional Chinese (繁體中文) for all explanations, analysis reports, progress updates, and responses to the user.
+- Write code, variable names, class names, function names, and technical identifiers in English.
+- Write prompts, technical specifications, and code-related instructions in English when appropriate.
+- Keep original English error messages, API names, and technical terms when they are useful for debugging.
+- Use English for Git commit messages.
+- Do not switch to English for explanations unless the user explicitly requests it.
