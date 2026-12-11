@@ -1,7 +1,5 @@
 // 完整的 HomePage 程式碼（已調整結構與新增備註）
 
-import 'dart:io';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:test7/constants/error_codes.dart';
@@ -11,10 +9,7 @@ import 'package:test7/routes/login_page.dart';
 import 'package:test7/routes/plan_page.dart';
 import 'package:test7/services/get_merchant_data_service.dart';
 import 'package:test7/services/get_user_data_service.dart';
-import 'package:test7/widgets/button_style00.dart';
-import 'package:test7/widgets/button_style01.dart';
 import 'package:test7/widgets/button_style02.dart';
-import 'package:test7/services/login_service.dart';
 import 'package:test7/services/logout_service.dart';
 import 'package:provider/provider.dart';
 import 'package:test7/providers/auth_provider.dart';
@@ -22,7 +17,6 @@ import 'package:test7/repositories/demo_repository.dart';
 import 'package:test7/widgets/custom_bottom_navigation_bar.dart';
 import 'package:test7/providers/authorization_api.dart';
 import 'package:test7/providers/authorization_exception.dart';
-import 'package:camera/camera.dart';
 import 'package:test7/widgets/custom_floating_action_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -633,7 +627,7 @@ class _HomePageState extends State<HomePage> {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 1.0),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.5),
+                color: Colors.black.withValues(alpha: 0.5),
                 borderRadius: const BorderRadius.vertical(
                   bottom: Radius.circular(20),
                 ),

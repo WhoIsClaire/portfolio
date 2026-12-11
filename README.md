@@ -6,14 +6,15 @@ flow, simulated review, local order views, and guarded demo interactions.
 
 ## Requirements
 
-- Flutter 3.29.2 (stable)
-- Dart 3.7.2 or a compatible Dart 3.7 SDK
+- Flutter 3.44.9 (stable)
+- Dart 3.12.2 (included with Flutter 3.44.9)
 - JDK 17 for Android builds
+- iOS 15 or later for iOS builds
 
 ## Run locally
 
 ```sh
-flutter pub get
+flutter pub get --enforce-lockfile
 ```
 
 Run the Android demo using an existing product flavor:
@@ -57,9 +58,12 @@ These are local demo credentials, not a real account.
 - Extension pricing and submission remain read-only.
 - Legacy backend services remain in the codebase, but the documented demo
   flows use local data.
-- iOS Simulator builds currently fail with Xcode 27.2 because the project and
-  plugin deployment targets are below its iOS 15 minimum; the minimum supported
-  iOS version still needs to be selected.
+- iOS deployment targets are set to iOS 15, and the `m00001` Debug target now
+  uses its matching bundle identifier, Info.plist, and app icon. A successful
+  Simulator build is still unverified: the last build mixed Flutter 3.44.9
+  Xcode artifacts with a Dart package config resolving Flutter 3.29.2. Keep the
+  IDE and build CLI on the same Flutter SDK and restart Dart tooling after
+  switching versions.
 
 ## Tests
 
@@ -68,6 +72,6 @@ flutter test
 ```
 
 GitHub Actions runs the complete test suite and builds the Android debug APK
-using Flutter 3.29.2 and JDK 17. The project still has analyzer warnings and
+using Flutter 3.44.9 and JDK 17. The project still has analyzer warnings and
 informational diagnostics; analyzer cleanup is tracked separately from this
 workflow.

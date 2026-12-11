@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:test7/services/permission_service.dart'; // 授權服務
+// 授權服務
 import 'package:test7/providers/auth_provider.dart';
 import 'package:test7/providers/demo_loan_review_provider.dart';
 import 'package:test7/repositories/demo_repository.dart';
 import 'routes/home_page.dart'; // 引入首頁
-import 'routes/plan_page.dart'; // 引入計劃頁面
-import 'routes/order_page.dart'; // 引入訂單頁面
-import 'routes/personal_page.dart'; // 引入個人頁面
+// 引入計劃頁面
+// 引入訂單頁面
+// 引入個人頁面
 
 void main() {
   runApp(

@@ -9,8 +9,10 @@ class UptOrderDepositSettleService {
   static const String _uptOrderDepositSettleUrl =
       'https://ctestadm.apgame001.win/Api/page/order_deposit/upt_order_deposit_settle.php';
   // 商家代碼，預設為 m00001
-    static const String merchant = String.fromEnvironment('MERCHANT', defaultValue: 'm00001');
-
+  static const String merchant = String.fromEnvironment(
+    'MERCHANT',
+    defaultValue: 'm00001',
+  );
 
   /// 上傳訂單憑證 (DepositSettle)
   ///
@@ -33,7 +35,7 @@ class UptOrderDepositSettleService {
       // 建立 HTTP Multipart 請求 (POST)
       var request =
           http.MultipartRequest('POST', Uri.parse(_uptOrderDepositSettleUrl))
-            ..fields['sMerchant'] =merchant
+            ..fields['sMerchant'] = merchant
             ..fields['sToken'] = token
             ..fields['sWithdrawOrder'] = depositOrder;
       // 加入圖片檔案，注意從方法回傳為 Future 所以使用 await
@@ -56,7 +58,7 @@ class UptOrderDepositSettleService {
           'field': f.field,
           'filename': f.filename,
           'contentType': f.contentType.toString(),
-          'length_estimate': await f.length, // 取得檔案長度
+          'length_estimate': f.length, // 取得檔案長度
         });
       }
       String fileLogString = const JsonEncoder.withIndent(

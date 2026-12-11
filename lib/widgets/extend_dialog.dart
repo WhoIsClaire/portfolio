@@ -17,12 +17,12 @@ class ExtendDialog extends StatefulWidget {
   final String remainRepayMoney; // 原訂單金額 (也作為預設展延費用)
 
   const ExtendDialog({
-    Key? key,
+    super.key,
     required this.withdrawOrder,
     required this.merchantBank,
     required this.orderLimitTime,
     required this.remainRepayMoney,
-  }) : super(key: key);
+  });
   @override
   State<ExtendDialog> createState() => _ExtendDialogState();
 }

@@ -1,12 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:test7/constants/error_codes.dart';
-import 'package:test7/main.dart';
-import 'package:test7/routes/home_page.dart';
 import 'package:test7/routes/login_page.dart';
-import 'package:test7/routes/order_page.dart';
-import 'package:test7/routes/personal_page.dart';
-import 'package:test7/routes/plan_page.dart';
-import 'package:test7/services/login_service.dart';
 import 'package:provider/provider.dart';
 import 'package:test7/providers/auth_provider.dart';
 import 'package:test7/services/logout_service.dart';
@@ -180,7 +174,8 @@ class ResetPasswordPage extends StatelessWidget {
                                           }
                                           showDialog(
                                             context: context,
-                                            barrierDismissible: false, // 禁止點擊外部關閉
+                                            barrierDismissible:
+                                                false, // 禁止點擊外部關閉
                                             builder:
                                                 (context) => AlertDialog(
                                                   title: Text('提示'),

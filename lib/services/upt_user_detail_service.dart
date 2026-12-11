@@ -138,7 +138,7 @@ class UptUserDetailService {
           'field': file.field,
           'filename': file.filename,
           'contentType': file.contentType.toString(),
-          'length_estimate': await file.length, // 可能會花一點時間
+          'length_estimate': file.length, // 可能會花一點時間
         });
       }
 

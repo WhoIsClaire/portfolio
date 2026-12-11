@@ -28,7 +28,11 @@ This changelog records notable project changes. Entries are grouped under the un
 - Added an explicit Demo-session marker and isolated guest/demo HomePage and PersonalPage flows from backend profile, authorization, media collection, and upload calls. Demo logout now clears the local session.
 - Replaced the stale counter-template test with an app-startup smoke test and added a Flutter 3.29.2 GitHub Actions workflow for tests and Android debug builds using JDK 17.
 - Removed the machine-specific Windows JDK path from Android Gradle properties and documented the JDK 17 requirement for Android builds.
+- Aligned iOS app, Flutter framework, and CocoaPods deployment targets to iOS 15.0 for the selected platform scope.
 - Replaced the starter README with portfolio demo setup instructions, local credentials, and demo limitations.
+- Updated the GitHub Actions Flutter pin to 3.44.9 and made dependency installation enforce the committed lockfile; the lockfile contains SDK-compatible transitive resolutions without changing direct dependency constraints.
+- Selected Flutter 3.44.9, which includes the upstream per-architecture `lipo` fix relevant to Xcode 27.2; a successful iOS Simulator build remains unverified because of existing flavor and SDK configuration mismatches.
+- Corrected the `m00001` Debug target's bundle identifier, Info.plist, and app icon mapping, and removed machine-specific Flutter SDK/application paths from the `m00003` Release configuration.
 
 繁體中文：
 - 在 `docs/ARCHITECTURE.md`、`docs/CHANGELOG.md` 與 `docs/DEVELOPMENT_LOG.md` 的英文描述下方新增繁體中文譯文。
@@ -45,7 +49,11 @@ This changelog records notable project changes. Entries are grouped under the un
 - 新增明確的示範工作階段標記，並隔離訪客／示範 `HomePage` 與 `PersonalPage` 流程，使其不呼叫後端個人資料、授權、媒體收集與上傳服務；示範登出現在會清除本機工作階段。
 - 將過時的計數器樣板測試替換為應用程式啟動 smoke test，並新增使用 Flutter 3.29.2 的 GitHub Actions 測試工作流程。
 - 將 GitHub Actions 工作流程改為使用 JDK 17，除完整測試外也建置 Android debug APK；並從 Android Gradle properties 移除機器限定的 Windows JDK 路徑。
+- 依選定的平台範圍，將 iOS app、Flutter framework 與 CocoaPods deployment target 對齊至 iOS 15.0。
 - 將 starter README 替換為作品集示範的設定說明、本機帳密與示範限制。
+- 將 GitHub Actions 的 Flutter 版本固定為 3.44.9，並要求依賴安裝遵守已提交的 lockfile；lockfile 僅包含符合 SDK 的傳遞依賴解析結果，未變更直接依賴約束。
+- 選用包含 Xcode 27.2 相關逐架構 `lipo` 修正的 Flutter 3.44.9；由於既有 flavor 與 SDK 設定不一致，iOS Simulator 尚未成功建置，該修正仍未經完整建置驗證。
+- 修正 `m00001` Debug target 的 bundle identifier、Info.plist 與 app icon 對應，並移除 `m00003` Release 設定中的機器限定 Flutter SDK／專案路徑。
 
 ### Notes
 
@@ -57,7 +65,8 @@ This changelog records notable project changes. Entries are grouped under the un
 - The Stage 2D-1 focused Order page and Repository suites passed 29 tests. `flutter analyze` reported 217 project issues; existing unused-import diagnostics remain in legacy Order page/card files.
 - The Demo-session isolation suite and related Plan, Order, provider, and repository suites passed 44 tests together. `flutter analyze` reported 216 project issues and exited non-zero; diagnostics remain in legacy HomePage and PersonalPage code.
 - The complete `flutter test` suite now passes 45 tests. `flutter analyze` still reports 216 diagnostics (80 warnings and 136 infos); analyzer diagnostics are not part of the CI gate.
-- Local Android debug APK builds succeed with Flutter configured to use JDK 17. iOS Simulator builds remain blocked because the installed Xcode 27.2 requires deployment targets of at least iOS 15 while project and plugin targets are lower; no deployment target was changed without a confirmed support policy.
+- Flutter 3.44.9 tests pass (45 tests), and the Android debug APK builds with JDK 17. The analyzer reports 220 diagnostics (80 warnings and 140 infos). iOS targets are 15.0 and the `m00001` Debug metadata is corrected, but the Simulator build still resolves Flutter 3.29.2 for the Dart kernel snapshot while Xcode uses 3.44.9; the upstream `lipo` fix is not yet verified end to end.
+- The seven tracked IPA archives are expired Ad Hoc builds; each embedded provisioning profile contains 6–7 registered device identifiers. They were not modified or removed, and a full binary-content review remains outstanding.
 - A demo repayment receipt remains pending confirmation and does not mean payment or repayment completion. The state and placeholder are in memory only.
 - The Stage 2C-2 focused Order, Plan, provider, and repository suites passed 36 tests; `flutter analyze` reported 233 project issues with no diagnostics in the modified Dart files.
 - If an order is created while the provider is being disposed, it remains pending without a review timer.
@@ -72,7 +81,8 @@ This changelog records notable project changes. Entries are grouped under the un
 - 階段 2D-1 的訂單頁面與 repository 重點套件通過 29 項測試。`flutter analyze` 回報 217 項專案問題；既有未使用匯入診斷仍存在於舊版訂單頁面／卡片檔案。
 - 示範工作階段隔離套件及相關方案、訂單、provider 與 repository 套件合計通過 44 項測試。`flutter analyze` 回報 216 項專案問題並以非零狀態結束；診斷仍存在於舊版 `HomePage` 與 `PersonalPage` 程式碼。
 - 完整的 `flutter test` 套件現在通過 45 項測試。`flutter analyze` 仍回報 216 項診斷（80 項警告、136 項提示）；CI 尚未將 analyzer 診斷列為門檻。
-- 本機將 Flutter 指向 JDK 17 後可成功建置 Android debug APK。iOS Simulator 建置仍受阻：目前 Xcode 27.2 要求最低 iOS 15，但專案與外掛的 deployment target 較低；在支援政策未確認前未調整最低版本。
+- Flutter 3.44.9 的 45 項測試通過，且使用 JDK 17 可成功建置 Android debug APK。Analyzer 回報 220 項診斷（80 項警告、140 項提示）。iOS targets 為 15.0，且 `m00001` Debug metadata 已修正；但 Simulator build 的 Dart kernel snapshot 仍解析至 Flutter 3.29.2，而 Xcode 使用 3.44.9，因此尚未透過完整建置驗證上游 `lipo` 修正。
+- 7 個已追蹤 IPA 都是已過期的 Ad Hoc 封裝；每份 provisioning profile 含 6–7 個已註冊裝置識別碼。未修改或移除這些檔案，完整二進位內容稽核仍待處理。
 - 示範還款收據只會維持待確認，不代表付款或還款完成；狀態與預留值只保存在記憶體中。
 - 階段 2C-2 的訂單、方案、provider 與 repository 重點套件通過 36 項測試；`flutter analyze` 回報 233 項專案問題，但修改過的 Dart 檔案沒有診斷。
 - 若訂單在 provider 正被釋放時建立，訂單會維持待審且不會有審核計時器。

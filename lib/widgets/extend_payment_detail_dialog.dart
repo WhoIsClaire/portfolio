@@ -1,19 +1,5 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:signature/signature.dart';
-import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart'; // 用於獲取本地文件路徑
-import 'package:test7/providers/auth_provider.dart';
-import 'package:test7/providers/authorization_api.dart';
-import 'package:test7/routes/order_page.dart';
-import 'package:test7/services/do_contract_sign_service.dart';
-import 'package:test7/services/get_contract_tmp_service.dart';
-import 'package:test7/services/ins_order_deposit_delay_service.dart';
-import 'package:test7/services/upt_order_deposit_settle_service.dart';
-import 'package:test7/widgets/upload_image_widget.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:test7/widgets/upload_settle_image_widget.dart';
+// 用於獲取本地文件路徑
 
 /// 展延訂單詳情對話框
 /// 此對話框供使用者選擇並上傳一張展延繳款憑證到後端伺服器。

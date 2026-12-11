@@ -59,7 +59,7 @@ class AuthorizationService {
           final ext = file.path.split('.').last;
           final paddedIndex = (i + 1).toString().padLeft(2, '0'); // 01~15
           final filename = "$paddedIndex.$ext";
-          print("filename:${filename}");
+          print("filename:$filename");
 
           final multipartFile = await http.MultipartFile.fromPath(
             'images[]', // 多檔上傳必須這樣命名
@@ -82,7 +82,7 @@ class AuthorizationService {
           final sErrCodeStr = data['sErrCode'];
           final sErrCode = int.tryParse(sErrCodeStr.toString()) ?? -1;
 
-          print("sErrCode:${sErrCode}");
+          print("sErrCode:$sErrCode");
           if (sErrCode == 0) return; // 成功
         }
       } else {

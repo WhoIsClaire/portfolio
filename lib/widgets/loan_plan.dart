@@ -304,7 +304,7 @@ class _LoanPlanState extends State<LoanPlan> {
 
               // padding: EdgeInsets.all(screenWidth * 0.05),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.8), // 半透明黑色
+                color: Colors.black.withValues(alpha: 0.8), // 半透明黑色
                 borderRadius: BorderRadius.circular(12), // 跟 Card 一樣的圓角
               ),
               child: Center(
@@ -365,7 +365,7 @@ class _LoanPlanState extends State<LoanPlan> {
                     borderRadius: BorderRadius.circular(30),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.grey.withOpacity(0.5),
+                        color: Colors.grey.withValues(alpha: 0.5),
                         spreadRadius: 1,
                         blurRadius: 2,
                         offset: const Offset(-1, 0),
@@ -521,7 +521,7 @@ class _LoanPlanState extends State<LoanPlan> {
 
               // padding: EdgeInsets.all(screenWidth * 0.05),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.8), // 半透明黑色
+                color: Colors.black.withValues(alpha: 0.8), // 半透明黑色
                 borderRadius: BorderRadius.circular(12), // 跟 Card 一樣的圓角
               ),
               child: Center(

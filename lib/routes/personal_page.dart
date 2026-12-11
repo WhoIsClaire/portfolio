@@ -1,26 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:test7/constants/error_codes.dart';
-import 'package:test7/routes/plan_page.dart';
 import 'package:test7/widgets/qr_header_widget.dart';
 import 'package:test7/widgets/custom_floating_action_button.dart';
 import 'package:test7/widgets/user_data_fields_widget.dart';
-import 'package:test7/widgets/header_widget.dart';
 import 'package:test7/widgets/upload_image_widget.dart';
 import 'package:test7/widgets/upload_video_widget.dart';
-import 'dart:convert';
-import 'dart:developer';
 import 'dart:io'; // 確保導入 File 類
-import 'package:flutter/cupertino.dart';
-import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
-import 'package:test7/widgets/loan_plan.dart';
 import 'package:test7/providers/auth_provider.dart';
 import 'package:test7/providers/authorization_api.dart';
-import 'package:test7/providers/authorization_exception.dart';
 import 'package:test7/providers/authorization_recording.dart';
 import 'package:test7/models/demo_models.dart';
 import 'package:test7/repositories/demo_repository.dart';
-import 'package:test7/routes/login_page.dart';
 import 'package:test7/services/get_user_data_service.dart';
 import 'package:test7/services/upt_user_detail_service.dart';
 import 'package:image_picker/image_picker.dart';

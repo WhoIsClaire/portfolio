@@ -1,15 +1,10 @@
-import 'dart:convert';
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:test7/widgets/extend_dialog.dart';
 import 'package:test7/widgets/extend_payment_detail_dialog.dart';
-import 'package:test7/widgets/extend_payment_dialog.dart';
 import 'package:test7/widgets/order_detail_dialog.dart';
 import 'package:test7/widgets/paid_settle_detail_dialog.dart';
 import 'package:test7/widgets/paid_settle_dialog.dart';
-import 'package:test7/widgets/signature_dialog.dart';
 
 class OrderOngoingCard extends StatelessWidget {
   final Map<String, dynamic> order; // 單一訂單的資料

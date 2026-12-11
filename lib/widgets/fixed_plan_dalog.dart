@@ -105,7 +105,7 @@ class _FixedPlanDialogState extends State<FixedPlanDialog> {
         // 點擊空白處關閉對話框
         onTap: () => Navigator.pop(context),
         child: Container(
-          color: Colors.black.withOpacity(0.5), // 添加一個半透明的黑色背景
+          color: Colors.black.withValues(alpha: 0.5), // 添加一個半透明的黑色背景
           child: Dialog(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),

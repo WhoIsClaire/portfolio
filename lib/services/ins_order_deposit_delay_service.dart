@@ -9,8 +9,10 @@ class InsOrderDepositDelayService {
   static const String _insOrderDepositDelayUrl =
       'https://ctestadm.apgame001.win/Api/page/order_deposit/ins_order_deposit_delay.php';
   // 商家代碼，預設為 m00001
-    static const String merchant = String.fromEnvironment('MERCHANT', defaultValue: 'm00001');
-
+  static const String merchant = String.fromEnvironment(
+    'MERCHANT',
+    defaultValue: 'm00001',
+  );
 
   /// 上傳建立展延訂單 (DepositSettle)
   ///
@@ -35,7 +37,7 @@ class InsOrderDepositDelayService {
       // 建立 HTTP Multipart 請求 (POST)
       var request =
           http.MultipartRequest('POST', Uri.parse(_insOrderDepositDelayUrl))
-            ..fields['sMerchant'] =merchant
+            ..fields['sMerchant'] = merchant
             ..fields['sToken'] = token
             ..fields['sWithdrawOrder'] = depositOrder
             ..fields['nDelayDay'] = delayDay;
@@ -61,7 +63,7 @@ class InsOrderDepositDelayService {
           'field': f.field,
           'filename': f.filename,
           'contentType': f.contentType.toString(),
-          'length_estimate': await f.length, // 取得檔案長度
+          'length_estimate': f.length, // 取得檔案長度
         });
       }
       String fileLogString = const JsonEncoder.withIndent(

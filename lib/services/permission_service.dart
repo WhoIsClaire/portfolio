@@ -1,12 +1,4 @@
 import 'package:permission_handler/permission_handler.dart';
-import 'package:fast_contacts/fast_contacts.dart';
-import 'package:photo_manager/photo_manager.dart';
-import 'package:call_log/call_log.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:camera/camera.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:video_player/video_player.dart';
-import 'dart:io';
 
 /// PermissionService
 /// 負責統一處理 App 權限請求

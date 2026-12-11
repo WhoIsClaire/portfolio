@@ -18,13 +18,13 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.29.2'
+          flutter-version: '3.44.9'
           channel: stable
           cache: true
       - name: Configure Flutter to use JDK 17
         run: flutter config --jdk-dir="$JAVA_HOME"
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
       - name: Run tests
         run: flutter test
       - name: Build Android debug APK
