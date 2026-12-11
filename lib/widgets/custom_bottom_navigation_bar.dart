@@ -137,20 +137,4 @@ class CustomBottomNavigationBar extends StatelessWidget {
   //       ],
   //     );
   //   }
-  /// **圖片圖標自適應 Widget**
-  Widget _buildAdaptiveIcon(String assetPath) {
-    return Container(
-      margin: const EdgeInsets.symmetric(
-        horizontal: 8.0,
-        vertical: 8.0,
-      ), // 設定左右外邊距
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          double iconSize = constraints.maxWidth * 0.1; // 根據螢幕寬度自適應大小
-          iconSize = iconSize.clamp(20.0, 45.0); // 限制最小 20px，最大 45px
-          return Image.asset(assetPath, width: iconSize, height: iconSize);
-        },
-      ),
-    );
-  }
 }

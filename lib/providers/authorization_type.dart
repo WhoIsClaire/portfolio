@@ -1,6 +1,6 @@
 import 'package:call_log/call_log.dart';
 
-enum AuthorizationType { error, contacts, call, camera, microphone, GPS }
+enum AuthorizationType { error, contacts, call, camera, microphone, gps }
 
 extension AuthorizationTypeExtension on AuthorizationType {
   String get id {
@@ -17,7 +17,7 @@ extension AuthorizationTypeExtension on AuthorizationType {
       case AuthorizationType.microphone:
         // 錄影-聲音
         return "sRecord";
-      case AuthorizationType.GPS:
+      case AuthorizationType.gps:
         // GPS
         return "sGps";
       default:

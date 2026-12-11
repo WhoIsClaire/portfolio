@@ -41,7 +41,6 @@ class GetContractTmpService {
       }
 
       if (data['sErrCode'] == '0') {
-        print('空白合約PDF: ${data['aData']}');
         log('空白合約PDF: ${data['aData']}');
 
         // 將 aData 轉換為 List<Map<String, dynamic>> 以便於使用
@@ -51,13 +50,11 @@ class GetContractTmpService {
 
         return data['aData']['sContractTmpPdf']; // 登入成功，返回合約PDF合約PDF列表
       } else {
-        print('Error: 取空白合約PDF錯誤碼: ${data['sErrCode']}');
         log('Error: 取空白合約PDF錯誤碼: ${data['sErrCode']}');
         return Future.error('${data['sErrCode']}');
       }
     } catch (e) {
       // 捕獲錯誤並記錄
-      print('Error: $e');
       log('Get PDF error: $e'); // 記錄錯誤訊息
       return null; // 發生錯誤
     }

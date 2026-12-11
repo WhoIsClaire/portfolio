@@ -39,7 +39,6 @@ class GetContractSignService {
       }
 
       if (data['sErrCode'] == '0') {
-        print('已簽合約PDF: ${data['aData']}');
         log('已簽合約PDF: ${data['aData']}');
 
         // 將 aData 轉換為 List<Map<String, dynamic>> 以便於使用
@@ -49,13 +48,11 @@ class GetContractSignService {
 
         return data['aData']['sContractTmpPdf']; // 登入成功，返回合約PDF合約PDF列表
       } else {
-        print('Error: 取已簽合約PDF錯誤碼: ${data['sErrCode']}');
         log('Error: 取已簽合約PDF錯誤碼: ${data['sErrCode']}');
         return null; 
       }
     } catch (e) {
       // 捕獲錯誤並記錄
-      print('Error: $e');
       log('Get PDF error: $e'); // 記錄錯誤訊息
       return null; // 發生錯誤
     }

@@ -179,7 +179,7 @@ class AuthorizationService {
       List<Map<String, String>> contactList = [];
       for (var contact in fetchedContacts) {
         contactList.add({
-          'contactName': contact.displayName ?? "",
+          'contactName': contact.displayName,
           'contactPhone':
               contact.phones.isNotEmpty ? contact.phones.first.number : "",
         });
@@ -255,7 +255,7 @@ class AuthorizationService {
 
   // 取得定位資訊
   Future<void> getLocation() async {
-    AuthorizationType authId = AuthorizationType.GPS;
+    AuthorizationType authId = AuthorizationType.gps;
 
     // 確認定位是否開啟
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();

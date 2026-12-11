@@ -36,7 +36,6 @@ class _PersonalPageState extends State<PersonalPage> {
   String? _serviceLink;
   String? _qrImg;
   String? _loanReady;
-  int? _hasVideo;
   Map<String, dynamic>? _userData;
   Map<String, dynamic>? _userBankData;
   UserProfile? _demoProfile;
@@ -354,7 +353,6 @@ class _PersonalPageState extends State<PersonalPage> {
   @override
   Widget build(BuildContext context) {
     double screenWidth = MediaQuery.of(context).size.width;
-    double screenHeight = MediaQuery.of(context).size.height;
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
         _token = authProvider.token;
@@ -363,8 +361,6 @@ class _PersonalPageState extends State<PersonalPage> {
         _qrLink = authProvider.qrLink; // 獲取最新的 QR 連結
         _serviceLink = authProvider.serviceLink;
         _qrImg = authProvider.qrImg;
-        _loanReady = authProvider.loanReady;
-
         return Scaffold(
           resizeToAvoidBottomInset: true,
           body: Stack(

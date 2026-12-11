@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 // 用於獲取本地文件路徑
 import 'package:test7/providers/auth_provider.dart';
-import 'package:test7/providers/authorization_api.dart';
 import 'package:test7/routes/order_page.dart';
 import 'package:test7/services/ins_order_deposit_delay_service.dart';
 import 'package:image_picker/image_picker.dart';
@@ -48,10 +47,6 @@ class _ExtendPaymentDialogState extends State<ExtendPaymentDialog> {
       print('Account: $_account');
       if (_token != null && _account != null) {
         // 如果需要，可建立授權服務物件；目前僅印出資訊
-        var authService = AuthorizationService(
-          account: _account!,
-          token: _token!,
-        );
       } else {
         print("未取得授權，請重新登入");
       }

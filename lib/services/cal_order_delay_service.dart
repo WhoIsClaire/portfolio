@@ -45,7 +45,6 @@ class CalOrderDelayService {
       }
 
       if (data['sErrCode'] == '0') {
-        print('展延方案:$data');
         log('展延方案:$data');
 
         // 將 aData 轉換為 List<Map<String, dynamic>> 以便於使用
@@ -57,13 +56,11 @@ class CalOrderDelayService {
         // return calDelayList; // 登入成功，返回展延方案列表
         return data['aData']; // 登入成功，返回展延方案列表
       } else {
-        print('Error: 取展延方案失敗: ${data['sErrCode']}');
         log('Error: 取展延方案失敗: ${data['sErrCode']}');
         return Future.error('${data['sErrCode']}');
       }
     } catch (e) {
       // 捕獲錯誤並記錄
-      print('Error: $e');
       log('取展延方案 error: $e'); // 記錄錯誤訊息
       return null; // 發生錯誤
     }

@@ -37,17 +37,14 @@ class GetMerchantDataService {
       }
 
       if (data['sErrCode'] == '0') {
-        print('商戶資料:$data');
         log('商戶資料:$data');
         return data['aData']; // 登入成功，返回商戶資料列表
       } else {
-        print('Error: 取商戶資料失敗');
         log('Error: 取商戶資料失敗');
         return Future.error('${data['sErrCode']}');
       }
     } catch (e) {
       // 捕獲錯誤並記錄
-      print('Error: $e');
       log('Get Merchant Data error: $e'); // 記錄錯誤訊息
       return null; // 發生錯誤
     }

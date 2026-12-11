@@ -30,12 +30,9 @@ class _HomePageState extends State<HomePage> {
   String? _companyName;
   String? _token;
   String? _account;
-  String? _qrName;
   String? _qrLink;
   String? _serviceLink;
-  String? _qrImg;
   int? _hasVideo;
-  String? _loanReady; //允許借款 ex:是否提交會員資料
   late AuthorizationService authService; // 使用 late 關鍵字來延遲初始化
   // File? _confirmedVideoFile;
   // VideoPlayerController? _videoController;
@@ -281,10 +278,8 @@ class _HomePageState extends State<HomePage> {
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
         _token = authProvider.token; // 獲取最新的 token
-        _qrName = authProvider.qrName; // 獲取最新的 QR 名稱
         _qrLink = authProvider.qrLink; // 獲取最新的 QR 連結
         _serviceLink = authProvider.serviceLink; // 獲取最新的服務連結
-        _qrImg = authProvider.qrImg; // 獲取最新的 QR 圖片
         _hasVideo = authProvider.hasVideo; // 獲取最新的 QR 圖片
         _companyName = authProvider.companyName; // 獲取最新的 QR 圖片
 

@@ -47,13 +47,11 @@ class DoContractSignService {
       if (data['sErrCode'] == '0') {
         return true;
       } else {
-        print('上傳簽名檔錯誤代碼: ${data['sErrorCode']}');
         log('上傳簽名檔錯誤代碼: ${data['sErrorCode']}');
         return Future.error('${data['sErrCode']}');
       }
     } catch (e) {
       // 捕獲錯誤並記錄
-      print('Error: $e');
       log('上傳簽名檔失敗 error: $e'); // 記錄錯誤訊息
       return false; // 發生錯誤
     }

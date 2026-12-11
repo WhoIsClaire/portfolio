@@ -54,13 +54,11 @@ class GetOrderWithdrawService {
         // 如果是空或其他型別，orderList 就是空的
         return orderList;
       } else {
-        print('Error: 取借款訂單錯誤碼: ${data['sErrCode']}');
         log('Error: 取借款訂單錯誤碼: ${data['sErrCode']}');
         return Future.error('${data['sErrCode']}');
       }
     } catch (e) {
       // 捕獲錯誤並記錄
-      print('Error: $e');
       log('Get order error: $e'); // 記錄錯誤訊息
       return null; // 發生錯誤
     }

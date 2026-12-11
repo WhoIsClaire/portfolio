@@ -51,13 +51,11 @@ class GetPlanDataService {
 
         return planList; // 登入成功，返回方案列表
       } else {
-        print('Error: 取方案錯誤碼: ${data['sErrCode']}');
         log('Error: 取方案錯誤碼: ${data['sErrCode']}');
         return Future.error('${data['sErrCode']}');
       }
     } catch (e) {
       // 捕獲錯誤並記錄
-      print('Error: $e');
       log('Get plan error: $e'); // 記錄錯誤訊息
       return null; // 發生錯誤
     }
